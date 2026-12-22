@@ -1,0 +1,3005 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SaveMore — 인터넷 · TV · 정수기 (최종)</title>
+<style>
+  :root {
+    --violet-800: #4c1d95;
+    --violet-700: #5b21b6;
+    --violet-600: #6b2ce0;
+    --violet-500: #7f44ec;
+    --violet-400: #9b6cf6;
+    --violet-100: #efe8ff;
+    --violet-50:  #f7f3ff;
+
+    --bg-page:    #f7f7f9;
+    --bg-surface: #ffffff;
+    --bg-subtle:  #f1f2f6;
+    --border:     #e5e7eb;
+    --border-strong: #d4d6dd;
+
+    --ink-900: #111318;
+    --ink-700: #2f333f;
+    --ink-500: #5e6372;
+    --ink-400: #878d9c;
+
+    --kakao: #fee500;
+    --kakao-ink: #191919;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-xl: 26px;
+
+    --shadow-xs: 0 1px 3px rgba(17, 19, 24, 0.04);
+    --shadow-sm: 0 6px 18px rgba(17, 19, 24, 0.06);
+    --shadow-md: 0 14px 36px rgba(17, 19, 24, 0.09);
+    --shadow-lg: 0 22px 48px rgba(17, 19, 24, 0.14);
+
+    --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    --max-w: 1200px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg-page);
+    color: var(--ink-900);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 108px;
+    opacity: 1;
+    display: block;
+    overflow-x: hidden;
+  }
+
+  button, input, select, textarea { font-family: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  #app-root, #view-landing, #view-internet, #view-reviews, #view-admin { opacity: 1; }
+  .hidden-view { display: none !important; }
+  .active-view { display: block !important; opacity: 1 !important; }
+
+  .container {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Top Promo Inline Banner */
+  .promo-banner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 0 20px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, transform 0.35s ease, margin 0.35s ease;
+    position: relative;
+    z-index: 60;
+  }
+  .promo-banner.open {
+    max-height: 110px;
+    opacity: 1;
+    transform: translateY(0);
+    margin: 12px auto 0;
+  }
+  .promo-inner {
+    background: var(--bg-surface);
+    color: var(--ink-900);
+    border: 1px solid #d9d1f3;
+    border-left: 4px solid var(--violet-600);
+    border-radius: 14px;
+    box-shadow: var(--shadow-xs);
+    padding: 10px 44px 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    flex-wrap: wrap;
+  }
+  .promo-left-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .promo-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--violet-600);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .promo-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-700);
+  }
+  .promo-cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: var(--violet-50);
+    border: 1px solid #d8cbfa;
+    color: var(--violet-700);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    white-space: nowrap;
+  }
+  .promo-cta:hover { background: var(--violet-100); }
+  .promo-close {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-subtle);
+    color: var(--ink-500);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .promo-close:hover { background: var(--border); color: var(--ink-900); }
+
+  /* Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(247, 247, 249, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .header-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 13px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  /* SaveMore Logo with \ (Backslash) Motif */
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    color: var(--ink-900);
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--violet-600);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .brand-word .brand-accent { color: var(--violet-600); }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-700);
+  }
+  .nav-links button, .nav-links a {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #6d28d9;
+    cursor: pointer;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+  }
+  .nav-links button:hover, .nav-links a:hover { color: #4c1d95; }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--violet-600);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(107, 44, 224, 0.22);
+  }
+  .btn-primary:hover { background: var(--violet-700); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--bg-surface);
+    color: var(--ink-900);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover { border-color: var(--violet-400); color: var(--violet-700); }
+  .btn-ghost {
+    background: var(--bg-surface);
+    color: var(--ink-700);
+    border-color: var(--border);
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .btn-ghost:hover { border-color: var(--violet-400); color: var(--violet-700); }
+  .btn-sm { padding: 7px 13px; font-size: 12.5px; }
+  .btn-danger { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+  .btn-danger:hover { background: #ffe4e6; }
+
+  /* Black Hero Banner + Unified Single-Block 4-Column Showcase */
+  .hero {
+    padding: 36px 0 38px;
+    background: #0b0b10;
+    border-bottom: 1px solid #1f1f2b;
+  }
+  .hero-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #111118;
+    border: 1px solid #272736;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  .hero-cards-grid.count-1 { grid-template-columns: 1fr; }
+  .hero-cards-grid.count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-cards-grid.count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero-cards-grid.count-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .hero-event-card {
+    position: relative;
+    padding: 28px 24px;
+    min-height: 248px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    border: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    color: #fff;
+    background: transparent;
+    transition: background 0.22s ease, box-shadow 0.22s ease;
+    width: 100%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .hero-event-card:last-child { border-right: none; }
+  .hero-event-card.wide { grid-column: span 2; }
+  .hero-event-card:hover {
+    background: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.22), rgba(17, 17, 24, 0.96) 72%);
+    box-shadow: inset 0 1px 0 rgba(167, 139, 250, 0.45);
+  }
+  .hero-card-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    opacity: 0.45;
+    transition: transform 0.4s ease, opacity 0.25s ease;
+  }
+  .hero-event-card:hover .hero-card-bg-img { transform: scale(1.04); opacity: 0.58; }
+  .hero-card-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 11, 16, 0.4) 0%, rgba(11, 11, 16, 0.85) 100%);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .hero-card-top, .hero-card-mid, .hero-card-bottom { position: relative; z-index: 2; }
+  .hero-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero-card-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(167, 139, 250, 0.16);
+    border: 1px solid rgba(167, 139, 250, 0.34);
+    color: #c4b5fd;
+    letter-spacing: -0.01em;
+  }
+  .hero-card-badge.accent {
+    background: #6d28d9;
+    border-color: #7c3aed;
+    color: #fff;
+  }
+  .hero-card-arrow {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.72);
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+  }
+  .hero-event-card:hover .hero-card-arrow {
+    background: #7c3aed;
+    border-color: #7c3aed;
+    color: #fff;
+    transform: translate(2px, -1px);
+  }
+  .hero-icon-tile {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    background: rgba(124, 58, 237, 0.14);
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    color: #a78bfa;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 22px 0 18px;
+    transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease;
+  }
+  .hero-event-card:hover .hero-icon-tile {
+    background: rgba(124, 58, 237, 0.28);
+    color: #e9ddff;
+    transform: translateY(-2px);
+  }
+  .hero-card-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.24;
+    color: #c4b5fd;
+  }
+  .hero-card-sub {
+    margin: 6px 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.68);
+    line-height: 1.48;
+    word-break: keep-all;
+  }
+  .hero-card-price {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .hero-event-card:hover .hero-card-price {
+    background: #6d28d9;
+    border-color: #7c3aed;
+  }
+  .hero-cards-empty {
+    grid-column: 1 / -1;
+    padding: 44px 20px;
+    text-align: center;
+    color: rgba(255,255,255,0.65);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* Stats Strip */
+  .stats-strip {
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    padding: 24px 0;
+  }
+  .stat-item strong {
+    display: block;
+    font-size: clamp(22px, 2.4vw, 28px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--ink-900);
+  }
+  .stat-item span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--ink-500);
+  }
+
+  /* Sections */
+  .section { padding: 56px 0; }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .section-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--violet-700);
+    background: var(--violet-50);
+    border: 1px solid #dfd5fa;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 9px;
+    letter-spacing: -0.01em;
+  }
+  .section-title {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: #6d28d9;
+  }
+  .subpage-head h2 {
+    color: #6d28d9;
+  }
+  .section-desc {
+    margin: 6px 0 0;
+    font-size: 14.5px;
+    color: var(--ink-500);
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .tab-btn {
+    padding: 8px 17px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 800;
+    background: var(--bg-surface);
+    color: var(--ink-700);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn:hover { border-color: var(--violet-400); color: var(--violet-700); }
+  .tab-btn.active {
+    background: var(--violet-600);
+    color: #fff;
+    border-color: var(--violet-600);
+  }
+
+  /* Product Cards with real photo header */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .product-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-xs);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-sm);
+    border-color: #cfc6f2;
+  }
+  .product-card.featured { border-color: var(--violet-400); }
+  .product-icon-head {
+    padding: 20px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .product-icon-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--violet-50);
+    border: 1px solid #dfd5fa;
+    color: #6d28d9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .product-card.featured .product-icon-badge {
+    background: #6d28d9;
+    border-color: #6d28d9;
+    color: #fff;
+  }
+  .product-body {
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+  }
+  .product-tag {
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    color: var(--ink-700);
+    margin-bottom: 10px;
+  }
+  .product-card.featured .product-tag {
+    background: var(--violet-100);
+    color: var(--violet-700);
+  }
+  .product-card h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .product-card p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--ink-500);
+  }
+  .product-price {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--violet-700);
+    margin-bottom: 12px;
+  }
+  .product-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    display: grid;
+    gap: 5px;
+    color: var(--ink-700);
+  }
+  .product-list li::before { content: "✓ "; color: var(--violet-600); font-weight: 900; }
+
+  /* Scarcity Meter */
+  .scarcity-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 26px;
+    box-shadow: var(--shadow-xs);
+    margin-top: 26px;
+  }
+  .scarcity-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 11px;
+  }
+  .scarcity-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--violet-600);
+    box-shadow: 0 0 0 4px rgba(107, 44, 224, 0.16);
+  }
+  .scarcity-meta { font-size: 13.5px; font-weight: 800; color: var(--violet-700); }
+  .progress-track { height: 10px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; background: var(--violet-600); transition: width 0.5s ease; }
+  .scarcity-foot {
+    margin-top: 9px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-500);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Calculator */
+  .calc-section {
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .calc-panel {
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+  }
+  .calc-step {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .calc-step:first-child { padding-top: 0; }
+  .calc-step:last-child { padding-bottom: 0; border-bottom: none; }
+  .calc-step-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-900);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .calc-step-note { font-size: 12px; font-weight: 600; color: var(--ink-400); }
+  .check-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .check-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface);
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 14px;
+    transition: all 0.15s ease;
+  }
+  .check-tile input { width: 17px; height: 17px; accent-color: var(--violet-600); cursor: pointer; }
+  .check-tile.checked {
+    border-color: var(--violet-600);
+    background: var(--violet-50);
+    color: var(--violet-800);
+  }
+  .calc-control-block { transition: opacity 0.2s ease, filter 0.2s ease; }
+  .calc-control-block.is-disabled { opacity: 0.42; pointer-events: none; filter: grayscale(0.7); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip-radio {
+    padding: 9px 15px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-700);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip-radio:hover { border-color: var(--violet-400); }
+  .chip-radio.active {
+    border-color: var(--violet-600);
+    background: var(--violet-600);
+    color: #fff;
+  }
+  .chip-radio:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  .summary-card {
+    background: #14161c;
+    color: #fff;
+    border-radius: var(--radius-xl);
+    padding: 26px;
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: 84px;
+  }
+  .summary-title {
+    margin: 0 0 16px;
+    font-size: 17px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .summary-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(127, 68, 236, 0.35);
+    color: #e4d7ff;
+  }
+  .summary-rows {
+    display: grid;
+    gap: 9px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    font-size: 13.5px;
+  }
+  .summary-row { display: flex; justify-content: space-between; gap: 10px; color: rgba(255,255,255,0.86); }
+  .summary-row.discount { color: #c4a8fb; font-weight: 800; }
+  .summary-total {
+    padding: 16px 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .summary-total-label { font-size: 12.5px; color: rgba(255,255,255,0.7); }
+  .summary-total-val { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; }
+  .summary-gift {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .summary-gift strong { color: #c4a8fb; }
+
+  /* Internet Detailed Configurator Page */
+  .subpage-bar {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+  }
+  .subpage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .carrier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .carrier-btn {
+    padding: 14px 12px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.16s ease;
+  }
+  .carrier-btn strong { display: block; font-size: 15px; font-weight: 900; color: var(--ink-900); }
+  .carrier-btn span { display: block; font-size: 12px; color: var(--ink-500); margin-top: 2px; }
+  .carrier-btn.active {
+    border-color: var(--violet-600);
+    background: var(--violet-50);
+  }
+  .carrier-btn.active strong { color: var(--violet-700); }
+
+  .plan-table-wrap {
+    margin-top: 26px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow-x: auto;
+  }
+  .plan-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 600px;
+  }
+  .plan-table th, .plan-table td {
+    padding: 13px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .plan-table th {
+    background: var(--bg-subtle);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink-700);
+  }
+  .plan-table tr:last-child td { border-bottom: none; }
+
+  /* Reviews & FAQ */
+  .reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .review-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow-xs);
+  }
+  .review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .review-cat {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--violet-50);
+    color: var(--violet-700);
+  }
+  .review-stars { color: #f59e0b; font-size: 13px; letter-spacing: 1px; }
+  .review-text { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-700); line-height: 1.6; }
+  .review-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-400);
+    font-weight: 600;
+    padding-top: 10px;
+    border-top: 1px solid var(--bg-subtle);
+  }
+  .review-save { color: var(--violet-700); font-weight: 800; }
+
+  .faq-list { display: grid; gap: 10px; max-width: 880px; }
+  .faq-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .faq-q {
+    width: 100%;
+    text-align: left;
+    padding: 16px 20px;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--ink-900);
+    cursor: pointer;
+  }
+  .faq-a { display: none; padding: 0 20px 16px; font-size: 13.5px; color: var(--ink-500); line-height: 1.65; }
+  .faq-item.open .faq-a { display: block; }
+  .faq-icon { font-size: 18px; color: var(--ink-400); transition: transform 0.2s ease; }
+  .faq-item.open .faq-icon { transform: rotate(45deg); color: var(--violet-600); }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+    padding: 28px 0;
+    font-size: 12.5px;
+    color: var(--ink-400);
+  }
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* Forms & Admin */
+  .search-input, .field-input, .field-select, .field-textarea {
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-900);
+    font-size: 13.5px;
+    outline: none;
+  }
+  .search-input:focus, .field-input:focus, .field-select:focus, .field-textarea:focus {
+    border-color: var(--violet-600);
+  }
+  .filter-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 22px 0 18px;
+  }
+  .admin-wrap { padding: 24px 0 60px; }
+  .admin-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-xs);
+  }
+  .admin-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 900; }
+  .admin-card .sub { margin: 0 0 16px; font-size: 13px; color: var(--ink-500); }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 12px; font-weight: 800; color: var(--ink-700); }
+
+  .hero-admin-list { display: grid; gap: 10px; }
+  .hero-admin-item {
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 13px;
+    background: var(--bg-page);
+  }
+  .hero-admin-item.editing { border-color: var(--violet-600); background: var(--bg-surface); }
+  .hero-admin-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .hero-admin-thumb {
+    width: 96px;
+    height: 62px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #1d1f26;
+  }
+  .hero-admin-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-admin-info { flex: 1; min-width: 190px; }
+  .hero-admin-info strong { display: block; font-size: 14.5px; font-weight: 900; }
+  .hero-admin-info small { display: block; font-size: 12px; color: var(--ink-500); margin-top: 2px; }
+  .pill-meta {
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--violet-50);
+    color: var(--violet-700);
+    margin-right: 4px;
+    margin-top: 5px;
+  }
+  .hero-admin-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .inline-edit-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+  .upload-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 13px;
+    border-radius: 9px;
+    background: var(--violet-50);
+    border: 1px solid #d4c6fa;
+    color: var(--violet-700);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* Fixed Bottom Consultation Banner */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: rgba(18, 20, 26, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+  }
+  .bottom-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 11px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bottom-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bottom-copy strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  .bottom-copy span {
+    display: block;
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.68);
+  }
+  .quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+  }
+  .quick-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+  .quick-btn.kakao {
+    background: var(--kakao);
+    color: var(--kakao-ink);
+  }
+  .quick-btn.tel {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .bottom-form {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: nowrap;
+  }
+  .bottom-input {
+    padding: 9px 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+  }
+  .bottom-input::placeholder { color: rgba(255,255,255,0.62); }
+  .bottom-input:focus { border-color: var(--violet-400); background: rgba(255,255,255,0.16); }
+  #lead-name { width: 116px; }
+  #lead-phone { width: 220px; }
+  .bottom-submit {
+    padding: 9px 18px;
+    border-radius: 9px;
+    border: none;
+    background: var(--violet-600);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bottom-submit:hover { background: var(--violet-500); }
+  .bottom-confirm {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e4d7ff;
+    flex-wrap: wrap;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 76px;
+    right: 20px;
+    z-index: 100;
+    background: #14161c;
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow-md);
+    border: 1px solid rgba(255,255,255,0.14);
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @keyframes targetPulse {
+    0% { box-shadow: 0 0 0 0 rgba(107, 44, 224, 0.35); }
+    70% { box-shadow: 0 0 0 12px rgba(107, 44, 224, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(107, 44, 224, 0); }
+  }
+  .pulse-highlight { animation: targetPulse 1s ease-out 1; }
+
+  /* Responsive */
+  @media (max-width: 1060px) {
+    body { padding-bottom: 146px; }
+    .bottom-inner { justify-content: center; }
+    .hero-cards-grid.count-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-event-card { border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .hero-event-card:nth-child(2n) { border-right: none; }
+    .hero-event-card:nth-last-child(-n+2) { border-bottom: none; }
+    .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .calc-grid { grid-template-columns: 1fr; }
+    .summary-card { position: static; }
+    .reviews-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 680px) {
+    body { padding-bottom: 204px; }
+    .hero-cards-grid,
+    .hero-cards-grid.count-2,
+    .hero-cards-grid.count-3,
+    .hero-cards-grid.count-4 { grid-template-columns: 1fr; }
+    .hero-event-card.wide { grid-column: span 1; }
+    .hero-event-card { min-height: 185px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .hero-event-card:last-child { border-bottom: none; }
+    .stats-grid, .product-grid, .reviews-grid, .form-grid, .check-group, .carrier-grid { grid-template-columns: 1fr; }
+    .bottom-inner { padding: 10px 14px; gap: 8px; }
+    .bottom-left { width: 100%; justify-content: space-between; }
+    .bottom-form { width: 100%; flex-wrap: wrap; }
+    #lead-name { flex: 0.72 1 88px; width: auto; min-width: 0; }
+    #lead-phone { flex: 1.58 1 156px; width: auto; min-width: 0; }
+    .bottom-submit { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="app-root">
+  <!-- Push-down 12월 한정 Top Inline Promo Banner -->
+  <div id="promo-banner" class="promo-banner open" role="region" aria-label="12월 한정 프로모션 배너">
+    <div class="promo-inner">
+      <div class="promo-left-inline">
+        <span id="promo-badge" class="promo-pill">12월 한정</span>
+        <span id="promo-text" class="promo-text">인터넷 + TV + 정수기 3종 동시 결합 시 매월 최대 -19,000원 할인 + 최대 지원 혜택!</span>
+      </div>
+      <button type="button" id="promo-cta-btn" class="promo-cta">결합 혜택 확인 →</button>
+      <button type="button" id="promo-close-btn" class="promo-close" aria-label="배너 닫기">×</button>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <button type="button" id="brand-home-btn" class="brand" aria-label="SaveMore 홈으로">
+        <span class="brand-mark" aria-hidden="true">
+          <!-- Crisp angled backslash (\) motif -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M5.5 4.5L18.5 19.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <path d="M13 4.5L19.5 12" stroke="#d9c6ff" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-word">SaveMore</span>
+      </button>
+
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <button type="button" id="nav-internet-btn">인터넷</button>
+        <a href="#products" data-scroll-target="products">단독/결합 요금</a>
+        <a href="#calculator" data-scroll-target="calculator">결합 계산기</a>
+        <a href="#reviews" data-scroll-target="reviews">고객 후기</a>
+        <a href="#faq" data-scroll-target="faq">자주 묻는 질문</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="btn-open-admin" class="btn btn-ghost">관리자</button>
+        <button type="button" id="btn-header-internet" class="btn btn-primary btn-sm">인터넷 요금 설계</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Landing View -->
+  <main id="view-landing" class="active-view">
+    <!-- Full-Width Hero Event Cards Showcase (No left hero text) -->
+    <section id="hero" class="hero" aria-label="핵심 이벤트 카드">
+      <div class="container">
+        <div id="hero-cards-grid" class="hero-cards-grid count-4">
+          <button type="button" class="hero-event-card" data-card-id="hc-internet">
+            <div class="hero-card-top">
+              <span class="hero-card-badge accent">SKB · KT · LG U+</span>
+              <span class="hero-card-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="hero-card-mid">
+              <div class="hero-icon-tile" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></svg>
+              </div>
+            </div>
+            <div class="hero-card-bottom">
+              <h2 class="hero-card-title">초고속 인터넷</h2>
+              <p class="hero-card-sub">100M · 500M · 1G 통신사별 요금 &amp; 혜택 한눈에 비교</p>
+              <span class="hero-card-price">월 22,000원~</span>
+            </div>
+          </button>
+          <button type="button" class="hero-event-card" data-card-id="hc-tv">
+            <div class="hero-card-top">
+              <span class="hero-card-badge">IPTV · 220~266ch</span>
+              <span class="hero-card-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="hero-card-mid">
+              <div class="hero-icon-tile" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>
+              </div>
+            </div>
+            <div class="hero-card-bottom">
+              <h2 class="hero-card-title">TV 결합 요금</h2>
+              <p class="hero-card-sub">베이직·프리미엄 채널 비교 &amp; 셋톱박스 옵션 안내</p>
+              <span class="hero-card-price">월 14,300원~</span>
+            </div>
+          </button>
+          <button type="button" class="hero-event-card" data-card-id="hc-purifier">
+            <div class="hero-card-top">
+              <span class="hero-card-badge">정기 케어 포함</span>
+              <span class="hero-card-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="hero-card-mid">
+              <div class="hero-icon-tile" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a3.5 3.5 0 0 0 3.5 2"/></svg>
+              </div>
+            </div>
+            <div class="hero-card-bottom">
+              <h2 class="hero-card-title">직수 · 얼음 정수기 렌탈</h2>
+              <p class="hero-card-sub">필터 교체 주기부터 월 렌탈료까지 투명 비교</p>
+              <span class="hero-card-price">월 24,900원~</span>
+            </div>
+          </button>
+          <button type="button" class="hero-event-card" data-card-id="hc-bundle">
+            <div class="hero-card-top">
+              <span class="hero-card-badge accent">12월 한정 · BEST</span>
+              <span class="hero-card-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="hero-card-mid">
+              <div class="hero-icon-tile" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+              </div>
+            </div>
+            <div class="hero-card-bottom">
+              <h2 class="hero-card-title">인터넷 + TV + 정수기 결합 혜택</h2>
+              <p class="hero-card-sub">3종 동시 신청 시 매월 중복 할인 + 통합 지원 혜택 적용</p>
+              <span class="hero-card-price">예상 월 -19,000원</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <section class="stats-strip" aria-label="주요 신뢰 지표">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat-item"><strong>48,200+</strong><span>누적 설치·상담 완료 (예시)</span></div>
+          <div class="stat-item"><strong>4.9 / 5.0</strong><span>최근 고객 만족도 평점</span></div>
+          <div class="stat-item"><strong>공식 파트너</strong><span>SKB · KT · LG U+ · 주요 렌탈</span></div>
+          <div class="stat-item"><strong>당일·익일</strong><span>빠른 설치 일정 & 혜택 안내</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products / 단독/결합 요금 -->
+    <section id="products" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">TRANSPARENT PRICING</div>
+            <h2 class="section-title">단독/결합 요금</h2>
+            <p class="section-desc">인터넷, TV, 정수기 단독 가입부터 3종 동시 결합까지 한눈에 비교하세요.</p>
+          </div>
+          <button type="button" id="btn-go-internet-detail" class="btn btn-secondary btn-sm">인터넷 상세 요금 설정 →</button>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="요금 카테고리 탭">
+          <button type="button" class="tab-btn active" data-tab="all">전체</button>
+          <button type="button" class="tab-btn" data-tab="internet">인터넷</button>
+          <button type="button" class="tab-btn" data-tab="tv">TV</button>
+          <button type="button" class="tab-btn" data-tab="purifier">정수기</button>
+          <button type="button" class="tab-btn" data-tab="bundle">인터넷+TV+정수기</button>
+        </div>
+
+        <div id="product-grid" class="product-grid">
+          <article class="product-card"><div class="product-icon-head"><span class="product-icon-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></svg></span></div><div class="product-body"><div><span class="product-tag">SKB · KT · LG U+</span><h3>초고속 인터넷</h3><p>100M·500M·1G 속도와 통신사별 요금 비교.</p><div class="product-price">월 22,000원~</div></div></div></article>
+          <article class="product-card"><div class="product-icon-head"><span class="product-icon-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg></span></div><div class="product-body"><div><span class="product-tag">IPTV 결합</span><h3>TV 요금제</h3><p>베이직부터 프리미엄까지 원하는 채널만 쏙.</p><div class="product-price">월 17,600원~</div></div></div></article>
+          <article class="product-card"><div class="product-icon-head"><span class="product-icon-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span></div><div class="product-body"><div><span class="product-tag">정기 케어 포함</span><h3>직수 · 얼음 정수기</h3><p>위생 관리와 필터 교체가 포함된 렌탈 비교.</p><div class="product-price">월 24,900원~</div></div></div></article>
+          <article class="product-card featured"><div class="product-icon-head"><span class="product-icon-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><path d="M14 17.5h7M17.5 14v7"/></svg></span></div><div class="product-body"><div><span class="product-tag">올인원 3종 BEST</span><h3>인터넷+TV+정수기</h3><p>3종 동시 결합으로 매월 중복 할인과 최대 혜택.</p><div class="product-price">월 -19,000원</div></div></div></article>
+        </div>
+
+        <!-- Scarcity Meter -->
+        <div class="scarcity-card" aria-label="12월 특별 지원 소진 현황">
+          <div class="scarcity-top">
+            <h3 class="scarcity-title">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="scarcity-label">12월 특별 지원 소진 현황</span>
+            </h3>
+            <span id="scarcity-meta" class="scarcity-meta">86 / 100건 신청 (잔여 14건)</span>
+          </div>
+          <div class="progress-track">
+            <div id="scarcity-fill" class="progress-fill" style="width: 86%;"></div>
+          </div>
+          <div class="scarcity-foot">
+            <span id="scarcity-note">선착순 한도 소진 시 기본 결합 조건으로 자동 전환됩니다.</span>
+            <span id="scarcity-percent">소진율 86%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Combined Calculator (Internet / TV / Purifier only) -->
+    <section id="calculator" class="section calc-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">3분 간편 계산</div>
+            <h2 class="section-title">인터넷 · TV · 정수기 예상 요금 확인</h2>
+            <p class="section-desc">원하시는 상품을 선택하면 속도, 채널 등급, 정수기 타입을 바로 조합해 계산합니다.</p>
+          </div>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-panel">
+            <div class="calc-step">
+              <div class="calc-step-label">
+                <span>1. 이용할 상품 선택</span>
+                <span class="calc-step-note">2종 이상 결합 시 중복 할인 적용</span>
+              </div>
+              <div class="check-group">
+                <label class="check-tile checked" id="tile-internet">
+                  <input type="checkbox" id="chk-internet" checked>
+                  <span>인터넷</span>
+                </label>
+                <label class="check-tile checked" id="tile-tv">
+                  <input type="checkbox" id="chk-tv" checked>
+                  <span>TV</span>
+                </label>
+                <label class="check-tile checked" id="tile-purifier">
+                  <input type="checkbox" id="chk-purifier" checked>
+                  <span>정수기</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="calc-step calc-control-block" id="block-internet-speed">
+              <div class="calc-step-label">
+                <span>2. 인터넷 속도</span>
+                <span id="internet-note" class="calc-step-note">3년 약정·부가세 포함 예시 기준</span>
+              </div>
+              <div class="chip-row">
+                <button type="button" class="chip-radio" data-speed="100M">100M</button>
+                <button type="button" class="chip-radio active" data-speed="500M">500M (인기)</button>
+                <button type="button" class="chip-radio" data-speed="1G">1G 초고속</button>
+              </div>
+            </div>
+
+            <div class="calc-step calc-control-block" id="block-tv-tier">
+              <div class="calc-step-label">
+                <span>3. TV 채널 등급</span>
+                <span id="tv-note" class="calc-step-note">기본 셋톱박스 포함</span>
+              </div>
+              <div class="chip-row">
+                <button type="button" class="chip-radio active" data-tv="basic">베이직 (220~236ch)</button>
+                <button type="button" class="chip-radio" data-tv="premium">프리미엄 (250~266ch)</button>
+              </div>
+            </div>
+
+            <div class="calc-step calc-control-block" id="block-purifier-type">
+              <div class="calc-step-label">
+                <span>4. 정수기 모델 타입</span>
+                <span id="purifier-note" class="calc-step-note">정기 케어 & 필터 교체 포함</span>
+              </div>
+              <div class="chip-row">
+                <button type="button" class="chip-radio active" data-purifier="direct">직수형</button>
+                <button type="button" class="chip-radio" data-purifier="ice">얼음 직수형</button>
+                <button type="button" class="chip-radio" data-purifier="hotcold">냉온 정수형</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <h3 class="summary-title">
+              <span>예상 월 납부 내역</span>
+              <span id="summary-count-badge" class="summary-badge">3종 결합</span>
+            </h3>
+            <div id="summary-rows" class="summary-rows"></div>
+            <div class="summary-total">
+              <span class="summary-total-label">할인 적용 예상 월 요금</span>
+              <span id="summary-final-price" class="summary-total-val">0원</span>
+            </div>
+            <div class="summary-gift">
+              <span>연간 예상 절감액</span>
+              <strong id="summary-annual-save">0원 절약</strong>
+            </div>
+            <button type="button" id="btn-apply-calc" class="btn btn-primary" style="width:100%;">이 조건으로 상담 신청 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section id="reviews" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">VERIFIED REVIEWS</div>
+            <h2 class="section-title">실제 설치 고객 후기</h2>
+            <p class="section-desc">인터넷·TV·정수기를 깔끔하게 정리하고 혜택을 챙긴 실제 이용 후기입니다.</p>
+          </div>
+          <button type="button" id="btn-more-reviews" class="btn btn-secondary">더보기 →</button>
+        </div>
+        <div id="reviews-preview-grid" class="reviews-grid"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">FAQ</div>
+            <h2 class="section-title">자주 묻는 질문</h2>
+          </div>
+        </div>
+        <div id="faq-list" class="faq-list"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="brand" style="font-size:17px; cursor:default;">
+          <span class="brand-mark" style="width:26px; height:26px; border-radius:7px;" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 4.5L18.5 19.5" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M13 4.5L19.5 12" stroke="#d9c6ff" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-word">SaveMore</span>
+        </div>
+        <span>표시된 요금·혜택은 3년 약정 및 부가세 포함 예시 기준이며, 지역·통신사 정책에 따라 달라질 수 있습니다.</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Dedicated Internet Detailed Plan Configurator Page -->
+  <section id="view-internet" class="hidden-view" aria-label="인터넷 상세 요금 설정 페이지">
+    <div class="subpage-bar">
+      <div class="container subpage-head">
+        <div>
+          <div class="section-eyebrow" style="margin-bottom:6px;">SKB · KT · LG U+ 비교</div>
+          <h2 style="margin:0; font-size:24px; font-weight:900; letter-spacing:-0.03em;">인터넷 상세 요금 설정</h2>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink-500);">통신사, 속도, TV 채널 등급, 셋톱박스·공유기 옵션을 조합해 월 요금과 예상 지원 혜택을 바로 계산하세요.</p>
+        </div>
+        <button type="button" id="btn-internet-back" class="btn btn-secondary">← 메인으로 돌아가기</button>
+      </div>
+    </div>
+
+    <div class="container section" style="padding-top: 28px;">
+      <div class="calc-grid">
+        <div class="calc-panel" style="background:var(--bg-surface);">
+          <div class="calc-step">
+            <div class="calc-step-label">
+              <span>1. 통신사 선택</span>
+              <span class="calc-step-note">3년 약정·부가세 포함 기준</span>
+            </div>
+            <div class="carrier-grid" id="ic-carriers">
+              <button type="button" class="carrier-btn active" data-carrier="SKB">
+                <strong>SK브로드밴드</strong>
+                <span>B tv 결합 · 최대 혜택</span>
+              </button>
+              <button type="button" class="carrier-btn" data-carrier="KT">
+                <strong>KT</strong>
+                <span>안정적 대칭형 품질 · 지니 TV</span>
+              </button>
+              <button type="button" class="carrier-btn" data-carrier="LGU">
+                <strong>LG U+</strong>
+                <span>OTT 친화 · 가성비 결합</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="calc-step">
+            <div class="calc-step-label">
+              <span>2. 인터넷 속도</span>
+              <span id="ic-speed-desc" class="calc-step-note">다중 기기·게임·4K 스트리밍 추천</span>
+            </div>
+            <div class="chip-row" id="ic-speeds">
+              <button type="button" class="chip-radio" data-icspeed="100M">100Mbps</button>
+              <button type="button" class="chip-radio active" data-icspeed="500M">500Mbps (인기)</button>
+              <button type="button" class="chip-radio" data-icspeed="1G">1Gbps</button>
+            </div>
+          </div>
+
+          <div class="calc-step">
+            <div class="calc-step-label">
+              <span>3. TV 결합 & 채널 등급</span>
+              <span id="ic-tv-desc" class="calc-step-note">결합 시 월 요금 할인 및 사은품 상향</span>
+            </div>
+            <div class="chip-row" id="ic-tvs">
+              <button type="button" class="chip-radio" data-ictv="none">미포함 (단독)</button>
+              <button type="button" class="chip-radio active" data-ictv="basic">베이직</button>
+              <button type="button" class="chip-radio" data-ictv="premium">프리미엄</button>
+            </div>
+          </div>
+
+          <div class="calc-step">
+            <div class="calc-step-label">
+              <span>4. 셋톱박스 · 공유기 · 추가 옵션</span>
+              <span class="calc-step-note">선택 사항</span>
+            </div>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <label class="check-tile" style="padding:10px 14px; font-size:13px;" id="ic-opt-stb-wrap">
+                <input type="checkbox" id="ic-opt-stb">
+                <span>고급형/OTT 셋톱박스 (+2,200원)</span>
+              </label>
+              <label class="check-tile checked" style="padding:10px 14px; font-size:13px;" id="ic-opt-wifi-wrap">
+                <input type="checkbox" id="ic-opt-wifi" checked>
+                <span>Wi-Fi 공유기 임대 (+1,100원)</span>
+              </label>
+              <label class="check-tile" style="padding:10px 14px; font-size:13px;" id="ic-opt-mesh-wrap">
+                <input type="checkbox" id="ic-opt-mesh">
+                <span>AI 스피커/메시 증폭기 (+3,300원)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <h3 class="summary-title">
+            <span id="ic-summary-title">SK브로드밴드 견적</span>
+            <span class="summary-badge">3년 약정</span>
+          </h3>
+          <div id="ic-summary-rows" class="summary-rows"></div>
+          <div class="summary-total">
+            <span class="summary-total-label">예상 월 납부 금액</span>
+            <span id="ic-summary-final" class="summary-total-val">0원</span>
+          </div>
+          <div class="summary-gift">
+            <span>예상 사은품·지원 혜택</span>
+            <strong id="ic-summary-gift">최대 0원</strong>
+          </div>
+          <button type="button" id="btn-ic-apply" class="btn btn-primary" style="width:100%;">이 설정으로 상담 신청 →</button>
+        </div>
+      </div>
+
+      <!-- Carrier Comparison Table -->
+      <div class="plan-table-wrap">
+        <table class="plan-table" aria-label="통신사별 인터넷 요금 비교표">
+          <thead>
+            <tr>
+              <th>통신사</th>
+              <th>100M (단독 기준)</th>
+              <th>500M (단독 기준)</th>
+              <th>1G (단독 기준)</th>
+              <th>대표 TV 베이직 결합 혜택</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SK브로드밴드</strong></td>
+              <td>광랜 · 월 23,100원</td>
+              <td>기가라이트 · 월 34,100원</td>
+              <td>기가 · 월 39,600원</td>
+              <td>B tv 스탠다드 (226ch) · 예시 최대 49만원</td>
+            </tr>
+            <tr>
+              <td><strong>KT</strong></td>
+              <td>슬림 · 월 23,100원</td>
+              <td>베이직 · 월 34,100원</td>
+              <td>에센스 · 월 38,500원</td>
+              <td>지니 TV 베이직 (236ch) · 예시 최대 45만원</td>
+            </tr>
+            <tr>
+              <td><strong>LG U+</strong></td>
+              <td>광랜 · 월 22,000원</td>
+              <td>기가슬림 · 월 33,000원</td>
+              <td>기가 · 월 38,500원</td>
+              <td>U+tv 실속형 (219ch) · 예시 최대 43만원</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dedicated Full Filterable Reviews Page -->
+  <section id="view-reviews" class="hidden-view" aria-label="전체 고객 후기 페이지">
+    <div class="subpage-bar">
+      <div class="container subpage-head">
+        <div>
+          <h2 style="margin:0; font-size:24px; font-weight:900; letter-spacing:-0.03em;">전체 설치 고객 후기</h2>
+          <p id="reviews-all-count" style="margin:4px 0 0; font-size:13.5px; color:var(--ink-500);">총 0건의 후기</p>
+        </div>
+        <button type="button" id="btn-reviews-back" class="btn btn-secondary">← 메인으로 돌아가기</button>
+      </div>
+    </div>
+    <div class="container" style="padding-bottom: 60px;">
+      <div class="filter-controls">
+        <div class="tab-bar" id="reviews-filter-tabs" style="margin-bottom:0;">
+          <button type="button" class="tab-btn active" data-rcat="all">전체</button>
+          <button type="button" class="tab-btn" data-rcat="인터넷">인터넷</button>
+          <button type="button" class="tab-btn" data-rcat="TV">TV</button>
+          <button type="button" class="tab-btn" data-rcat="정수기">정수기</button>
+          <button type="button" class="tab-btn" data-rcat="올인원 결합">올인원 결합</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="search" id="reviews-search" class="search-input" placeholder="키워드 검색 (예: 설치, 속도, 정수기)">
+          <select id="reviews-sort" class="field-select" aria-label="정렬">
+            <option value="latest">최신순</option>
+            <option value="rating">별점 높은순</option>
+          </select>
+        </div>
+      </div>
+      <div id="reviews-full-grid" class="reviews-grid"></div>
+    </div>
+  </section>
+
+  <!-- Full Admin Page -->
+  <section id="view-admin" class="hidden-view" aria-label="SaveMore 관리자 페이지">
+    <div class="subpage-bar">
+      <div class="container subpage-head">
+        <div>
+          <h2 style="margin:0; font-size:24px; font-weight:900; letter-spacing:-0.03em;">SaveMore 관리자 센터</h2>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink-500);">변경 사항은 메인 화면 및 하단 상담 배너에 실시간 반영되며 안전하게 저장됩니다.</p>
+        </div>
+        <button type="button" id="btn-admin-back" class="btn btn-primary">← 메인 화면 확인</button>
+      </div>
+    </div>
+
+    <div class="container admin-wrap">
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-atab="heroCards">히어로 핵심 이벤트 카드 관리</button>
+        <button type="button" class="tab-btn" data-atab="banner">프로모션 & 하단 상담 배너</button>
+        <button type="button" class="tab-btn" data-atab="pricing">요금 & 소진 현황</button>
+        <button type="button" class="tab-btn" data-atab="reviews">고객 후기 관리</button>
+        <button type="button" class="tab-btn" data-atab="faq">FAQ 관리</button>
+      </div>
+
+      <!-- Hero Event Card Manager -->
+      <div id="admin-tab-heroCards" class="admin-pane">
+        <div class="admin-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+            <div>
+              <h3>등록된 히어로 핵심 이벤트 카드</h3>
+              <p class="sub" style="margin:0;">순서 변경(▲/▼), 인라인 수정, 제거가 즉시 반영됩니다.</p>
+            </div>
+            <button type="button" id="btn-reset-hero-cards" class="btn btn-secondary btn-sm">카드 기본값으로 초기화</button>
+          </div>
+          <div id="admin-hero-list" class="hero-admin-list"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>새 핵심 이벤트 카드 등록</h3>
+          <form id="form-add-hero-card" class="form-grid">
+            <div class="form-field">
+              <label for="new-hc-badge">배지 문구</label>
+              <input id="new-hc-badge" class="field-input" placeholder="예: 12월 특가" required>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-price">가격 / 강조 문구</label>
+              <input id="new-hc-price" class="field-input" placeholder="예: 월 22,000원~" required>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-title">제목</label>
+              <input id="new-hc-title" class="field-input" placeholder="예: 초고속 인터넷" required>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-subtitle">간단 설명</label>
+              <input id="new-hc-subtitle" class="field-input" placeholder="예: SKB · KT · LG U+ 비교">
+            </div>
+            <div class="form-field">
+              <label for="new-hc-target">클릭 시 이동 위치</label>
+              <select id="new-hc-target" class="field-select">
+                <option value="view:internet">인터넷 상세 요금 설정 페이지</option>
+                <option value="#products">#products (단독/결합 요금)</option>
+                <option value="#calculator">#calculator (결합 계산기)</option>
+                <option value="#reviews">#reviews (고객 후기)</option>
+                <option value="#faq">#faq (자주 묻는 질문)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-category">연결 상품 카테고리</label>
+              <select id="new-hc-category" class="field-select">
+                <option value="">선택 없음</option>
+                <option value="internet">인터넷</option>
+                <option value="tv">TV</option>
+                <option value="purifier">정수기</option>
+                <option value="bundle">인터넷+TV+정수기</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-size">카드 크기</label>
+              <select id="new-hc-size" class="field-select">
+                <option value="compact">기본 (1칸)</option>
+                <option value="wide">와이드 (2칸)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="new-hc-photo-preset">기본 아이콘 선택</label>
+              <select id="new-hc-photo-preset" class="field-select">
+                <option value="internet">인터넷 (미니멀 공유기)</option>
+                <option value="tv">TV (모던 거실)</option>
+                <option value="purifier">정수기 (주방 클린)</option>
+                <option value="bundle">결합 (거실+주방)</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label for="new-hc-img-url">직접 이미지 업로드 (Data URL) 또는 URL</label>
+              <div class="upload-row">
+                <label class="file-btn">
+                  이미지 파일 업로드
+                  <input type="file" id="new-hc-file" accept="image/*">
+                </label>
+                <input id="new-hc-img-url" class="field-input" style="flex:1; min-width:200px;" placeholder="비워두면 선택한 기본 아이콘 사용">
+                <button type="button" id="new-hc-clear-img" class="btn btn-secondary btn-sm">지우기</button>
+              </div>
+            </div>
+            <div class="form-field full">
+              <button type="submit" class="btn btn-primary" style="justify-self:start;">+ 카드 등록</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Banner & Contact Settings -->
+      <div id="admin-tab-banner" class="admin-pane hidden-view">
+        <div class="admin-card">
+          <h3>상단 12월 한정 인라인 배너</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="ed-promo-badge">배지</label>
+              <input id="ed-promo-badge" class="field-input">
+            </div>
+            <div class="form-field">
+              <label for="ed-promo-btn">버튼 문구</label>
+              <input id="ed-promo-btn" class="field-input">
+            </div>
+            <div class="form-field full">
+              <label for="ed-promo-text">안내 문구</label>
+              <input id="ed-promo-text" class="field-input">
+            </div>
+            <div class="form-field full" style="flex-direction:row; gap:8px;">
+              <button type="button" id="btn-save-promo" class="btn btn-primary btn-sm">상단 배너 저장</button>
+              <button type="button" id="btn-reopen-promo" class="btn btn-secondary btn-sm">닫은 배너 다시 열기</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3>하단 고정 상담 배너 (카카오톡 · 전화번호 포함)</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="ed-bot-title">배너 제목 (1분 진단 문구)</label>
+              <input id="ed-bot-title" class="field-input">
+            </div>
+            <div class="form-field">
+              <label for="ed-bot-sub">보조 안내 문구</label>
+              <input id="ed-bot-sub" class="field-input">
+            </div>
+            <div class="form-field">
+              <label for="ed-bot-tel">전화 상담 번호</label>
+              <input id="ed-bot-tel" class="field-input" placeholder="예: 1588-0000">
+            </div>
+            <div class="form-field">
+              <label for="ed-bot-kakao">카카오톡 채널 / 오픈채팅 URL</label>
+              <input id="ed-bot-kakao" class="field-input" placeholder="카카오톡 상담 링크">
+            </div>
+            <div class="form-field full">
+              <button type="button" id="btn-save-bottom" class="btn btn-primary btn-sm" style="justify-self:start;">하단 상담 배너 저장</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3>전체 초기화</h3>
+          <button type="button" id="btn-reset-all" class="btn btn-danger btn-sm">전체 기본값으로 초기화</button>
+        </div>
+      </div>
+
+      <!-- Pricing & Scarcity -->
+      <div id="admin-tab-pricing" class="admin-pane hidden-view">
+        <div class="admin-card">
+          <h3>단독/결합 요금 및 소진 현황 설정</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="ed-p-int100">인터넷 100M (원)</label>
+              <input id="ed-p-int100" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-int500">인터넷 500M (원)</label>
+              <input id="ed-p-int500" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-int1g">인터넷 1G (원)</label>
+              <input id="ed-p-int1g" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-tvbasic">TV 베이직 (원)</label>
+              <input id="ed-p-tvbasic" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-tvprem">TV 프리미엄 (원)</label>
+              <input id="ed-p-tvprem" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-purdirect">정수기 직수형 (원)</label>
+              <input id="ed-p-purdirect" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-purice">정수기 얼음 직수형 (원)</label>
+              <input id="ed-p-purice" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-p-purhc">정수기 냉온 정수형 (원)</label>
+              <input id="ed-p-purhc" type="number" class="field-input" step="100">
+            </div>
+            <div class="form-field">
+              <label for="ed-d-b2">2종 결합 할인 (원)</label>
+              <input id="ed-d-b2" type="number" class="field-input" step="1000">
+            </div>
+            <div class="form-field">
+              <label for="ed-d-b3">3종 결합 할인 (원)</label>
+              <input id="ed-d-b3" type="number" class="field-input" step="1000">
+            </div>
+            <div class="form-field full">
+              <label for="ed-sc-label">소진 현황 라벨</label>
+              <input id="ed-sc-label" class="field-input">
+            </div>
+            <div class="form-field">
+              <label for="ed-sc-used">신청 건수</label>
+              <input id="ed-sc-used" type="number" class="field-input" min="0">
+            </div>
+            <div class="form-field">
+              <label for="ed-sc-total">전체 한도</label>
+              <input id="ed-sc-total" type="number" class="field-input" min="1">
+            </div>
+            <div class="form-field full">
+              <button type="button" id="btn-save-pricing" class="btn btn-primary btn-sm" style="justify-self:start;">요금 & 소진 현황 저장</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reviews Manager -->
+      <div id="admin-tab-reviews" class="admin-pane hidden-view">
+        <div class="admin-card">
+          <h3>후기 목록</h3>
+          <div id="admin-reviews-list" class="hero-admin-list"></div>
+        </div>
+        <div class="admin-card">
+          <h3>새 후기 추가</h3>
+          <form id="form-add-review" class="form-grid">
+            <div class="form-field">
+              <label for="rv-author">작성자</label>
+              <input id="rv-author" class="field-input" required>
+            </div>
+            <div class="form-field">
+              <label for="rv-cat">카테고리</label>
+              <select id="rv-cat" class="field-select">
+                <option value="인터넷">인터넷</option>
+                <option value="TV">TV</option>
+                <option value="정수기">정수기</option>
+                <option value="올인원 결합">올인원 결합</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="rv-rating">별점</label>
+              <input id="rv-rating" type="number" min="1" max="5" value="5" class="field-input">
+            </div>
+            <div class="form-field">
+              <label for="rv-save">혜택/절감 문구</label>
+              <input id="rv-save" class="field-input" placeholder="예: 월 -19,000원">
+            </div>
+            <div class="form-field full">
+              <label for="rv-text">내용</label>
+              <textarea id="rv-text" class="field-textarea" rows="2" required></textarea>
+            </div>
+            <div class="form-field full">
+              <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">+ 후기 등록</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- FAQ Manager -->
+      <div id="admin-tab-faq" class="admin-pane hidden-view">
+        <div class="admin-card">
+          <h3>FAQ 목록</h3>
+          <div id="admin-faq-list" class="hero-admin-list"></div>
+        </div>
+        <div class="admin-card">
+          <h3>새 FAQ 추가</h3>
+          <form id="form-add-faq" class="form-grid">
+            <div class="form-field full">
+              <label for="fq-q">질문</label>
+              <input id="fq-q" class="field-input" required>
+            </div>
+            <div class="form-field full">
+              <label for="fq-a">답변</label>
+              <textarea id="fq-a" class="field-textarea" rows="2" required></textarea>
+            </div>
+            <div class="form-field full">
+              <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">+ FAQ 등록</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fixed Bottom Consultation Banner -->
+  <div class="bottom-bar" role="region" aria-label="하단 바로 상담 고정 배너">
+    <div class="bottom-inner">
+      <div class="bottom-left">
+        <div class="bottom-copy">
+          <strong id="bottom-title">1분 만에 무료 요금 진단 받기</strong>
+          <span id="bottom-sub">상담 후 미가입 가능 · 불필요한 부가서비스 없음</span>
+        </div>
+        <div class="quick-actions">
+          <a id="bottom-kakao-link" class="quick-btn kakao" href="https://pf.kakao.com/_savemore_demo" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.87 5.37 4.68 6.79-.2.74-.74 2.7-.85 3.12-.13.52.19.51.4.37.17-.11 2.66-1.8 3.74-2.53.65.09 1.33.15 2.03.15 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
+            <span>카카오톡 상담</span>
+          </a>
+          <a id="bottom-tel-link" class="quick-btn tel" href="tel:15880000">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="bottom-tel-text">전화 1588-0000</span>
+          </a>
+        </div>
+      </div>
+
+      <form id="bottom-form" class="bottom-form">
+        <input id="lead-name" class="bottom-input" type="text" placeholder="이름" required aria-label="이름">
+        <input id="lead-phone" class="bottom-input" type="tel" placeholder="전화번호" required aria-label="전화번호">
+        <button type="submit" id="bottom-submit-btn" class="bottom-submit">상담신청</button>
+      </form>
+
+      <div id="bottom-confirm" class="bottom-confirm hidden-view">
+        <span id="bottom-confirm-text"></span>
+        <button type="button" id="bottom-reset-btn" class="btn btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.28);">다시 입력</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "savemore_v3_state";
+  var memoryFallback = {};
+
+  function safeGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null; }
+  }
+  function safeSet(key, val) {
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+    memoryFallback[key] = val;
+  }
+  function safeRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+    delete memoryFallback[key];
+  }
+
+  function formatWon(num) {
+    var n = Number.isFinite(Number(num)) ? Math.round(Number(num)) : 0;
+    return n.toLocaleString("ko-KR") + "원";
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Crisp minimal vector icons (lightweight, zero external dependencies)
+  var ICON_DATA = {
+    internet: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></svg>',
+    tv: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>',
+    purifier: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a3.5 3.5 0 0 0 3.5 2"/></svg>',
+    bundle: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><path d="M14 17.5h7M17.5 14v7"/></svg>'
+  };
+
+  // Carrier pricing table grounded from all-pick.kr/#/internet (3-year contract, VAT incl.)
+  var CARRIER_PLANS = {
+    SKB: {
+      name: "SK브로드밴드",
+      speeds: {
+        "100M": { label: "광랜", fee: 23100, giftSolo: 90000, desc: "1~2인 가구 웹서핑·영상 시청 추천" },
+        "500M": { label: "기가라이트", fee: 34100, giftSolo: 220000, desc: "다중 기기·게임·4K 스트리밍 추천" },
+        "1G":   { label: "기가", fee: 39600, giftSolo: 280000, desc: "대용량 업로드·고화질 작업 환경 추천" }
+      },
+      tvs: {
+        none:    { label: "미포함", ch: "", fee: 0, giftAdd: 0, bundleDisc: 0 },
+        basic:   { label: "B tv 스탠다드", ch: "226채널", fee: 17600, giftAdd: 270000, bundleDisc: 5500 },
+        premium: { label: "B tv ALL", ch: "252채널", fee: 20900, giftAdd: 290000, bundleDisc: 6600 }
+      }
+    },
+    KT: {
+      name: "KT",
+      speeds: {
+        "100M": { label: "슬림", fee: 23100, giftSolo: 110000, desc: "1~2인 가구 안정적 기본 인터넷" },
+        "500M": { label: "베이직", fee: 34100, giftSolo: 250000, desc: "대칭형 품질·가족 공용 인터넷 추천" },
+        "1G":   { label: "에센스", fee: 38500, giftSolo: 280000, desc: "초고속 안정 연결·재택근무 추천" }
+      },
+      tvs: {
+        none:    { label: "미포함", ch: "", fee: 0, giftAdd: 0, bundleDisc: 0 },
+        basic:   { label: "지니 TV 베이직", ch: "236채널", fee: 17600, giftAdd: 200000, bundleDisc: 5500 },
+        premium: { label: "지니 TV 에센스", ch: "266채널", fee: 22000, giftAdd: 220000, bundleDisc: 6600 }
+      }
+    },
+    LGU: {
+      name: "LG U+",
+      speeds: {
+        "100M": { label: "광랜", fee: 22000, giftSolo: 230000, desc: "합리적인 1~2인 가구 단독 인터넷" },
+        "500M": { label: "기가슬림", fee: 33000, giftSolo: 230000, desc: "가성비 중심 가족 인터넷 추천" },
+        "1G":   { label: "기가", fee: 38500, giftSolo: 260000, desc: "OTT·고속 다운로드 최적화" }
+      },
+      tvs: {
+        none:    { label: "미포함", ch: "", fee: 0, giftAdd: 0, bundleDisc: 0 },
+        basic:   { label: "U+tv 실속형", ch: "219채널", fee: 17600, giftAdd: 200000, bundleDisc: 5500 },
+        premium: { label: "U+tv 프리미엄", ch: "254채널", fee: 20900, giftAdd: 240000, bundleDisc: 6600 }
+      }
+    }
+  };
+
+  function getDefaultHeroCards() {
+    return [
+      {
+        id: "hc-internet",
+        badge: "SKB · KT · LG U+",
+        title: "초고속 인터넷",
+        subtitle: "100M · 500M · 1G 통신사별 요금 & 혜택 한눈에 비교",
+        price: "월 22,000원~",
+        target: "view:internet",
+        category: "internet",
+        photoPreset: "internet",
+        imageUrl: "",
+        size: "compact",
+        accentBadge: true
+      },
+      {
+        id: "hc-tv",
+        badge: "IPTV · 220~266ch",
+        title: "TV 결합 요금",
+        subtitle: "베이직·프리미엄 채널 비교 & 셋톱박스 옵션 안내",
+        price: "월 14,300원~",
+        target: "#products",
+        category: "tv",
+        photoPreset: "tv",
+        imageUrl: "",
+        size: "compact",
+        accentBadge: false
+      },
+      {
+        id: "hc-purifier",
+        badge: "정기 케어 포함",
+        title: "직수 · 얼음 정수기 렌탈",
+        subtitle: "필터 교체 주기부터 월 렌탈료까지 투명 비교",
+        price: "월 24,900원~",
+        target: "#products",
+        category: "purifier",
+        photoPreset: "purifier",
+        imageUrl: "",
+        size: "compact",
+        accentBadge: false
+      },
+      {
+        id: "hc-bundle",
+        badge: "12월 한정 · BEST",
+        title: "인터넷 + TV + 정수기 결합 혜택",
+        subtitle: "3종 동시 신청 시 매월 중복 할인 + 통합 지원 혜택 적용",
+        price: "예상 월 -19,000원",
+        target: "#calculator",
+        category: "bundle",
+        photoPreset: "bundle",
+        imageUrl: "",
+        size: "compact",
+        accentBadge: true
+      }
+    ];
+  }
+
+  function getDefaultState() {
+    return {
+      promo: {
+        badge: "12월 한정",
+        text: "인터넷 + TV + 정수기 3종 동시 결합 시 매월 최대 -19,000원 할인 + 최대 지원 혜택!",
+        buttonText: "결합 혜택 확인 →",
+        open: true
+      },
+      heroCards: getDefaultHeroCards(),
+      pricing: {
+        internet100: 22000,
+        internet500: 33000,
+        internet1g: 38500,
+        tvBasic: 17600,
+        tvPremium: 20900,
+        purifierDirect: 24900,
+        purifierIce: 31900,
+        purifierHotCold: 28900,
+        bundle2Discount: 7000,
+        bundle3Discount: 19000
+      },
+      scarcity: {
+        label: "12월 특별 지원 소진 현황",
+        used: 86,
+        total: 100,
+        note: "선착순 한도 소진 시 기본 결합 조건으로 자동 전환됩니다."
+      },
+      reviews: [
+        {
+          id: "rv-1",
+          author: "박*진",
+          category: "올인원 결합",
+          rating: 5,
+          save: "월 -19,000원",
+          text: "이사하면서 인터넷, TV, 정수기 세 가지를 한 번에 비교해 진행했어요. 불필요한 부가서비스 요구 없이 문자로 깔끔하게 정리해 줘서 믿음이 갔습니다."
+        },
+        {
+          id: "rv-2",
+          author: "김*현",
+          category: "인터넷",
+          rating: 5,
+          save: "SKB 500M",
+          text: "상세 요금 설정 페이지에서 통신사 3사 요금을 먼저 비교해 보고 상담받으니 훨씬 빨랐어요. 신청 다음 날 바로 설치 완료했습니다."
+        },
+        {
+          id: "rv-3",
+          author: "이*영",
+          category: "정수기",
+          rating: 5,
+          save: "정기 케어 포함",
+          text: "얼음 직수형이랑 일반 직수형 렌탈료 차이를 한눈에 보고 선택했습니다. 주방에 깔끔하게 설치돼서 만족스럽습니다."
+        },
+        {
+          id: "rv-4",
+          author: "정*호",
+          category: "TV",
+          rating: 4,
+          save: "KT 베이직 결합",
+          text: "자주 보는 채널만 있는 베이직 등급으로 골라 불필요한 월 요금을 줄였습니다. 셋톱박스 설명도 정확했어요."
+        }
+      ],
+      faqs: [
+        {
+          id: "fq-1",
+          q: "상담만 받고 가입하지 않아도 괜찮나요?",
+          a: "네, 무료 진단 후 미가입으로 종료하셔도 전혀 문제없습니다. 불필요한 부가서비스를 강요하지 않습니다."
+        },
+        {
+          id: "fq-2",
+          q: "인터넷 속도는 100M, 500M, 1G 중 무엇이 좋나요?",
+          a: "1~2인 가구의 웹서핑·영상 시청은 100M도 충분하며, 여러 기기 동시 연결·게임·재택근무가 많다면 500M 이상을 권장합니다."
+        },
+        {
+          id: "fq-3",
+          q: "신청 후 설치까지 얼마나 걸리나요?",
+          a: "지역 설치센터 일정에 따라 보통 1~2일 내 설치가 진행되며, 이사 예정일에 맞춰 사전 예약도 가능합니다."
+        }
+      ],
+      bottom: {
+        title: "1분 만에 무료 요금 진단 받기",
+        sub: "상담 후 미가입 가능 · 불필요한 부가서비스 없음",
+        tel: "1588-0000",
+        kakaoUrl: "https://pf.kakao.com/_savemore_demo"
+      }
+    };
+  }
+
+  function loadState() {
+    var raw = safeGet(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    try {
+      var parsed = JSON.parse(raw);
+      var def = getDefaultState();
+      return {
+        promo: Object.assign({}, def.promo, parsed.promo || {}),
+        heroCards: Array.isArray(parsed.heroCards) ? parsed.heroCards : def.heroCards,
+        pricing: Object.assign({}, def.pricing, parsed.pricing || {}),
+        scarcity: Object.assign({}, def.scarcity, parsed.scarcity || {}),
+        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : def.reviews,
+        faqs: Array.isArray(parsed.faqs) ? parsed.faqs : def.faqs,
+        bottom: Object.assign({}, def.bottom, parsed.bottom || {})
+      };
+    } catch (e) {
+      return getDefaultState();
+    }
+  }
+
+  var state = loadState();
+  var activeProductTab = "all";
+  var activeReviewFilter = "all";
+  var activeAdminTab = "heroCards";
+  var editingHeroCardId = null;
+  var calcState = { internet: true, tv: true, purifier: true, speed: "500M", tvTier: "basic", purifierType: "direct" };
+  var icState = { carrier: "SKB", speed: "500M", tv: "basic", stb: false, wifi: true, mesh: false };
+
+  function saveState() { safeSet(STORAGE_KEY, JSON.stringify(state)); }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  function switchView(name) {
+    ["landing", "internet", "reviews", "admin"].forEach(function (v) {
+      var node = document.getElementById("view-" + v);
+      if (!node) return;
+      node.classList.toggle("hidden-view", v !== name);
+      node.classList.toggle("active-view", v === name);
+    });
+    if (name === "internet") renderInternetConfigurator();
+    if (name === "reviews") renderFullReviews();
+    if (name === "admin") {
+      populateAdminInputs();
+      renderAdminHeroList();
+      renderAdminReviewsList();
+      renderAdminFaqList();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function navigateTarget(target, category) {
+    if (target === "view:internet") {
+      switchView("internet");
+      return;
+    }
+    switchView("landing");
+    var cleanId = String(target || "#products").replace(/^#/, "");
+    setTimeout(function () {
+      if (category) {
+        if (["internet", "tv", "purifier", "bundle"].indexOf(category) >= 0) {
+          activeProductTab = category;
+          updateProductTabUI();
+          renderProducts();
+        }
+        if (category === "internet") calcState.internet = true;
+        else if (category === "tv") calcState.tv = true;
+        else if (category === "purifier") calcState.purifier = true;
+        else if (category === "bundle") { calcState.internet = true; calcState.tv = true; calcState.purifier = true; }
+        syncCalculatorUI();
+      }
+      var el = document.getElementById(cleanId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.classList.remove("pulse-highlight");
+        void el.offsetWidth;
+        el.classList.add("pulse-highlight");
+      }
+    }, 60);
+  }
+
+  function renderBanners() {
+    var pb = document.getElementById("promo-banner");
+    document.getElementById("promo-badge").textContent = state.promo.badge;
+    document.getElementById("promo-text").textContent = state.promo.text;
+    document.getElementById("promo-cta-btn").textContent = state.promo.buttonText;
+    pb.classList.toggle("open", !!state.promo.open);
+
+    document.getElementById("bottom-title").textContent = state.bottom.title;
+    document.getElementById("bottom-sub").textContent = state.bottom.sub;
+    var cleanTel = String(state.bottom.tel || "1588-0000").replace(/[^0-9+]/g, "");
+    var telLink = document.getElementById("bottom-tel-link");
+    telLink.href = "tel:" + cleanTel;
+    document.getElementById("bottom-tel-text").textContent = "전화 " + (state.bottom.tel || "1588-0000");
+
+    var kakaoLink = document.getElementById("bottom-kakao-link");
+    kakaoLink.href = state.bottom.kakaoUrl || "#kakao-chat";
+  }
+
+  function renderHeroCards() {
+    var grid = document.getElementById("hero-cards-grid");
+    var cards = Array.isArray(state.heroCards) ? state.heroCards : [];
+    var countClass = cards.length <= 4 ? "count-" + cards.length : "count-4";
+    grid.className = "hero-cards-grid " + countClass;
+
+    if (cards.length === 0) {
+      grid.innerHTML = '<div class="hero-cards-empty">등록된 히어로 이벤트 카드가 없습니다. [관리자]에서 카드를 추가해 주세요.</div>';
+      return;
+    }
+
+    grid.innerHTML = cards.map(function (c) {
+      var hasCustomImg = c.imageUrl && String(c.imageUrl).trim().length > 0;
+      var iconSvg = ICON_DATA[c.photoPreset] || ICON_DATA.internet;
+      var wideCls = (c.size === "wide" || cards.length === 1) ? "wide" : "";
+      var badgeCls = c.accentBadge ? "accent" : "";
+      var bgHtml = hasCustomImg
+        ? '<img class="hero-card-bg-img" src="' + escapeHtml(c.imageUrl) + '" alt="' + escapeHtml(c.title) + '"><div class="hero-card-scrim"></div>'
+        : '';
+      return '<button type="button" class="hero-event-card ' + wideCls + '" data-card-id="' + escapeHtml(c.id) + '">' +
+        bgHtml +
+        '<div class="hero-card-top">' +
+          '<span class="hero-card-badge ' + badgeCls + '">' + escapeHtml(c.badge || "혜택") + '</span>' +
+          '<span class="hero-card-arrow" aria-hidden="true">↗</span>' +
+        '</div>' +
+        '<div class="hero-card-mid">' +
+          '<div class="hero-icon-tile" aria-hidden="true">' + iconSvg + '</div>' +
+        '</div>' +
+        '<div class="hero-card-bottom">' +
+          '<h2 class="hero-card-title">' + escapeHtml(c.title) + '</h2>' +
+          '<p class="hero-card-sub">' + escapeHtml(c.subtitle || "") + '</p>' +
+          '<span class="hero-card-price">' + escapeHtml(c.price || "") + '</span>' +
+        '</div>' +
+      '</button>';
+    }).join("");
+
+    grid.querySelectorAll(".hero-event-card").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-card-id");
+        var card = state.heroCards.find(function (x) { return x.id === id; });
+        if (!card) return;
+        navigateTarget(card.target || "#products", card.category || "");
+      });
+    });
+  }
+
+  function renderScarcity() {
+    var total = Math.max(1, Number(state.scarcity.total) || 100);
+    var used = Math.min(total, Math.max(0, Number(state.scarcity.used) || 0));
+    var remain = total - used;
+    var pct = Math.round((used / total) * 100);
+    document.getElementById("scarcity-label").textContent = state.scarcity.label;
+    document.getElementById("scarcity-meta").textContent = used + " / " + total + "건 신청 (잔여 " + remain + "건)";
+    document.getElementById("scarcity-fill").style.width = pct + "%";
+    document.getElementById("scarcity-note").textContent = state.scarcity.note;
+    document.getElementById("scarcity-percent").textContent = "소진율 " + pct + "%";
+  }
+
+  function getProductItems() {
+    var p = state.pricing;
+    return [
+      { id: "p-int", cat: "internet", icon: ICON_DATA.internet, tag: "SKB · KT · LG U+", title: "초고속 인터넷", desc: "100M·500M·1G 속도와 통신사별 요금 비교.", price: "월 " + formatWon(p.internet100) + "~", features: ["3년 약정·부가세 포함 예시", "상세 요금 설정 지원", "당일·익일 빠른 설치 조율"], action: "internetDetail", btnLabel: "상세 요금 설정 →" },
+      { id: "p-tv", cat: "tv", icon: ICON_DATA.tv, tag: "IPTV 결합", title: "TV 요금제", desc: "베이직부터 프리미엄까지 원하는 채널만 쏙.", price: "월 " + formatWon(p.tvBasic) + "~", features: ["220~266개 채널 선택", "기본 셋톱박스 포함", "OTT 고급 셋톱 옵션 가능"], action: "calc", btnLabel: "계산기에 적용 →" },
+      { id: "p-pur", cat: "purifier", icon: ICON_DATA.purifier, tag: "정기 케어 포함", title: "직수 · 얼음 정수기", desc: "위생 관리와 필터 교체가 포함된 렌탈 비교.", price: "월 " + formatWon(p.purifierDirect) + "~", features: ["직수·얼음·냉온 모델 비교", "방문/셀프 케어 선택", "투명한 월 렌탈료 안내"], action: "calc", btnLabel: "계산기에 적용 →" },
+      { id: "p-bnd", cat: "bundle", icon: ICON_DATA.bundle, tag: "올인원 3종 BEST", title: "인터넷+TV+정수기", desc: "3종 동시 결합으로 매월 중복 할인과 최대 혜택.", price: "월 -" + formatWon(p.bundle3Discount), features: ["3종 통합 할인 자동 적용", "전담 매니저 1:1 안내", "설치 일정 한 번에 조율"], action: "calc", btnLabel: "결합 혜택 계산 →", featured: true }
+    ];
+  }
+
+  function updateProductTabUI() {
+    document.querySelectorAll("#products .tab-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === activeProductTab);
+    });
+  }
+
+  function renderProducts() {
+    var grid = document.getElementById("product-grid");
+    var items = getProductItems().filter(function (it) { return activeProductTab === "all" || it.cat === activeProductTab; });
+    grid.innerHTML = items.map(function (it) {
+      return '<article class="product-card ' + (it.featured ? "featured" : "") + '">' +
+        '<div class="product-icon-head"><span class="product-icon-badge" aria-hidden="true">' + it.icon + '</span></div>' +
+        '<div class="product-body">' +
+          '<div>' +
+            '<span class="product-tag">' + escapeHtml(it.tag) + '</span>' +
+            '<h3>' + escapeHtml(it.title) + '</h3>' +
+            '<p>' + escapeHtml(it.desc) + '</p>' +
+            '<div class="product-price">' + escapeHtml(it.price) + '</div>' +
+            '<ul class="product-list">' + it.features.map(function (f) { return "<li>" + escapeHtml(f) + "</li>"; }).join("") + '</ul>' +
+          '</div>' +
+          '<button type="button" class="btn ' + (it.featured ? "btn-primary" : "btn-secondary") + ' btn-sm" data-paction="' + it.action + '" data-pcat="' + it.cat + '">' + escapeHtml(it.btnLabel) + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+
+    grid.querySelectorAll("[data-paction]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.getAttribute("data-paction") === "internetDetail") switchView("internet");
+        else navigateTarget("#calculator", btn.getAttribute("data-pcat"));
+      });
+    });
+  }
+
+  function syncCalculatorUI() {
+    document.getElementById("chk-internet").checked = calcState.internet;
+    document.getElementById("chk-tv").checked = calcState.tv;
+    document.getElementById("chk-purifier").checked = calcState.purifier;
+    document.getElementById("tile-internet").classList.toggle("checked", calcState.internet);
+    document.getElementById("tile-tv").classList.toggle("checked", calcState.tv);
+    document.getElementById("tile-purifier").classList.toggle("checked", calcState.purifier);
+
+    document.getElementById("block-internet-speed").classList.toggle("is-disabled", !calcState.internet);
+    document.querySelectorAll("#calculator [data-speed]").forEach(function (b) {
+      b.disabled = !calcState.internet;
+      b.classList.toggle("active", b.getAttribute("data-speed") === calcState.speed);
+    });
+    document.getElementById("block-tv-tier").classList.toggle("is-disabled", !calcState.tv);
+    document.querySelectorAll("#calculator [data-tv]").forEach(function (b) {
+      b.disabled = !calcState.tv;
+      b.classList.toggle("active", b.getAttribute("data-tv") === calcState.tvTier);
+    });
+    document.getElementById("block-purifier-type").classList.toggle("is-disabled", !calcState.purifier);
+    document.querySelectorAll("#calculator [data-purifier]").forEach(function (b) {
+      b.disabled = !calcState.purifier;
+      b.classList.toggle("active", b.getAttribute("data-purifier") === calcState.purifierType);
+    });
+
+    var p = state.pricing;
+    var rows = [];
+    var subtotal = 0;
+    var discount = 0;
+    var count = 0;
+
+    if (calcState.internet) {
+      count++;
+      var ifee = calcState.speed === "100M" ? p.internet100 : (calcState.speed === "1G" ? p.internet1g : p.internet500);
+      subtotal += ifee;
+      rows.push({ label: "인터넷 (" + calcState.speed + ")", val: formatWon(ifee), cls: "" });
+    }
+    if (calcState.tv) {
+      count++;
+      var tfee = calcState.tvTier === "premium" ? p.tvPremium : p.tvBasic;
+      subtotal += tfee;
+      rows.push({ label: "TV (" + (calcState.tvTier === "premium" ? "프리미엄" : "베이직") + ")", val: formatWon(tfee), cls: "" });
+    }
+    if (calcState.purifier) {
+      count++;
+      var pfee = calcState.purifierType === "ice" ? p.purifierIce : (calcState.purifierType === "hotcold" ? p.purifierHotCold : p.purifierDirect);
+      var pname = calcState.purifierType === "ice" ? "얼음 직수형" : (calcState.purifierType === "hotcold" ? "냉온 정수형" : "직수형");
+      subtotal += pfee;
+      rows.push({ label: "정수기 (" + pname + ")", val: formatWon(pfee), cls: "" });
+    }
+
+    if (count === 2) {
+      discount = p.bundle2Discount;
+      rows.push({ label: "2종 결합 할인", val: "-" + formatWon(discount), cls: "discount" });
+    } else if (count >= 3) {
+      discount = p.bundle3Discount;
+      rows.push({ label: "3종 올인원 결합 할인", val: "-" + formatWon(discount), cls: "discount" });
+    }
+
+    document.getElementById("summary-count-badge").textContent = count === 0 ? "미선택" : (count === 1 ? "단독 이용" : count + "종 결합");
+    document.getElementById("summary-rows").innerHTML = rows.length
+      ? rows.map(function (r) { return '<div class="summary-row ' + r.cls + '"><span>' + escapeHtml(r.label) + '</span><span>' + escapeHtml(r.val) + '</span></div>'; }).join("")
+      : '<div class="summary-row"><span>상품을 선택해 주세요.</span><span>0원</span></div>';
+    document.getElementById("summary-final-price").textContent = formatWon(Math.max(0, subtotal - discount));
+    document.getElementById("summary-annual-save").textContent = formatWon(discount * 12) + " 절약";
+  }
+
+  function renderInternetConfigurator() {
+    var carrier = CARRIER_PLANS[icState.carrier];
+    var sp = carrier.speeds[icState.speed];
+    var tv = carrier.tvs[icState.tv];
+
+    document.querySelectorAll("#ic-carriers .carrier-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-carrier") === icState.carrier);
+    });
+    document.querySelectorAll("#ic-speeds .chip-radio").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-icspeed") === icState.speed);
+    });
+    document.querySelectorAll("#ic-tvs .chip-radio").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-ictv") === icState.tv);
+    });
+    document.getElementById("ic-speed-desc").textContent = sp.label + " · " + sp.desc;
+    document.getElementById("ic-tv-desc").textContent = icState.tv === "none" ? "인터넷 단독 구성" : (tv.label + " (" + tv.ch + ")");
+    document.getElementById("ic-opt-stb-wrap").classList.toggle("checked", icState.stb);
+    document.getElementById("ic-opt-wifi-wrap").classList.toggle("checked", icState.wifi);
+    document.getElementById("ic-opt-mesh-wrap").classList.toggle("checked", icState.mesh);
+
+    var rows = [];
+    var total = sp.fee;
+    var gift = sp.giftSolo;
+    rows.push({ label: carrier.name + " " + icState.speed + " (" + sp.label + ")", val: formatWon(sp.fee), cls: "" });
+
+    if (icState.tv !== "none") {
+      total += tv.fee;
+      gift += tv.giftAdd;
+      rows.push({ label: tv.label + " (" + tv.ch + ")", val: formatWon(tv.fee), cls: "" });
+      if (tv.bundleDisc > 0) {
+        total -= tv.bundleDisc;
+        rows.push({ label: "인터넷+TV 결합 할인", val: "-" + formatWon(tv.bundleDisc), cls: "discount" });
+      }
+    }
+    if (icState.stb) { total += 2200; rows.push({ label: "고급형/OTT 셋톱박스", val: "+2,200원", cls: "" }); }
+    if (icState.wifi) { total += 1100; rows.push({ label: "Wi-Fi 공유기 임대", val: "+1,100원", cls: "" }); }
+    if (icState.mesh) { total += 3300; rows.push({ label: "AI 스피커/메시 증폭기", val: "+3,300원", cls: "" }); }
+
+    document.getElementById("ic-summary-title").textContent = carrier.name + " 견적";
+    document.getElementById("ic-summary-rows").innerHTML = rows.map(function (r) {
+      return '<div class="summary-row ' + r.cls + '"><span>' + escapeHtml(r.label) + '</span><span>' + escapeHtml(r.val) + '</span></div>';
+    }).join("");
+    document.getElementById("ic-summary-final").textContent = formatWon(Math.max(0, total));
+    document.getElementById("ic-summary-gift").textContent = "최대 " + formatWon(gift) + " (예시)";
+  }
+
+  function buildReviewCard(r) {
+    var stars = "★".repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)));
+    return '<article class="review-card">' +
+      '<div>' +
+        '<div class="review-head"><span class="review-cat">' + escapeHtml(r.category) + '</span><span class="review-stars">' + stars + '</span></div>' +
+        '<p class="review-text">' + escapeHtml(r.text) + '</p>' +
+      '</div>' +
+      '<div class="review-foot"><span>' + escapeHtml(r.author) + ' 님</span><span class="review-save">' + escapeHtml(r.save || "") + '</span></div>' +
+    '</article>';
+  }
+
+  function renderReviewsPreview() {
+    document.getElementById("reviews-preview-grid").innerHTML = state.reviews.slice(0, 3).map(buildReviewCard).join("");
+  }
+
+  function renderFullReviews() {
+    var q = (document.getElementById("reviews-search").value || "").trim().toLowerCase();
+    var sort = document.getElementById("reviews-sort").value;
+    var list = state.reviews.filter(function (r) {
+      var catOk = activeReviewFilter === "all" || r.category === activeReviewFilter;
+      var qOk = !q || (r.text + " " + r.author + " " + r.category + " " + (r.save || "")).toLowerCase().indexOf(q) >= 0;
+      return catOk && qOk;
+    });
+    if (sort === "rating") list = list.slice().sort(function (a, b) { return (b.rating || 5) - (a.rating || 5); });
+    document.getElementById("reviews-all-count").textContent = "총 " + list.length + "건의 후기";
+    document.getElementById("reviews-full-grid").innerHTML = list.length
+      ? list.map(buildReviewCard).join("")
+      : '<div style="grid-column:1/-1; padding:32px; text-align:center; background:#fff; border:1px dashed var(--border-strong); border-radius:16px; color:var(--ink-500);">조건에 맞는 후기가 없습니다.</div>';
+  }
+
+  function renderFaq() {
+    var wrap = document.getElementById("faq-list");
+    wrap.innerHTML = state.faqs.map(function (f, i) {
+      return '<div class="faq-item ' + (i === 0 ? "open" : "") + '">' +
+        '<button type="button" class="faq-q"><span>' + escapeHtml(f.q) + '</span><span class="faq-icon">+</span></button>' +
+        '<div class="faq-a">' + escapeHtml(f.a) + '</div>' +
+      '</div>';
+    }).join("");
+    wrap.querySelectorAll(".faq-q").forEach(function (b) {
+      b.addEventListener("click", function () { b.parentElement.classList.toggle("open"); });
+    });
+  }
+
+  function renderAdminHeroList() {
+    var container = document.getElementById("admin-hero-list");
+    if (state.heroCards.length === 0) {
+      container.innerHTML = '<div style="padding:20px; text-align:center; border:1px dashed var(--border-strong); border-radius:12px; color:var(--ink-500);">등록된 카드가 없습니다.</div>';
+      return;
+    }
+    container.innerHTML = state.heroCards.map(function (c, idx) {
+      var hasCustomImg = c.imageUrl && String(c.imageUrl).trim().length > 0;
+      var thumbInner = hasCustomImg ? '<img src="' + escapeHtml(c.imageUrl) + '" alt="">' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#a78bfa;">' + (ICON_DATA[c.photoPreset] || ICON_DATA.internet) + '</div>';
+      var isEd = editingHeroCardId === c.id;
+      var edHtml = isEd ? '<div class="inline-edit-box"><div class="form-grid">' +
+        '<div class="form-field"><label>배지</label><input class="field-input ed-hc-badge" value="' + escapeHtml(c.badge) + '"></div>' +
+        '<div class="form-field"><label>가격/강조</label><input class="field-input ed-hc-price" value="' + escapeHtml(c.price) + '"></div>' +
+        '<div class="form-field"><label>제목</label><input class="field-input ed-hc-title" value="' + escapeHtml(c.title) + '"></div>' +
+        '<div class="form-field"><label>설명</label><input class="field-input ed-hc-sub" value="' + escapeHtml(c.subtitle) + '"></div>' +
+        '<div class="form-field"><label>이동 위치</label><select class="field-select ed-hc-target">' +
+          '<option value="view:internet" ' + (c.target === "view:internet" ? "selected" : "") + '>인터넷 상세 페이지</option>' +
+          '<option value="#products" ' + (c.target === "#products" ? "selected" : "") + '>#products</option>' +
+          '<option value="#calculator" ' + (c.target === "#calculator" ? "selected" : "") + '>#calculator</option>' +
+          '<option value="#reviews" ' + (c.target === "#reviews" ? "selected" : "") + '>#reviews</option>' +
+        '</select></div>' +
+        '<div class="form-field"><label>기본 아이콘</label><select class="field-select ed-hc-preset">' +
+          '<option value="internet" ' + (c.photoPreset === "internet" ? "selected" : "") + '>인터넷</option>' +
+          '<option value="tv" ' + (c.photoPreset === "tv" ? "selected" : "") + '>TV</option>' +
+          '<option value="purifier" ' + (c.photoPreset === "purifier" ? "selected" : "") + '>정수기</option>' +
+          '<option value="bundle" ' + (c.photoPreset === "bundle" ? "selected" : "") + '>결합</option>' +
+        '</select></div>' +
+        '<div class="form-field full"><label>커스텀 이미지 업로드 / URL</label><div class="upload-row">' +
+          '<label class="file-btn">파일 선택<input type="file" class="ed-hc-file" accept="image/*"></label>' +
+          '<input class="field-input ed-hc-imgurl" style="flex:1;" value="' + escapeHtml(c.imageUrl || "") + '" placeholder="비워두면 기본 아이콘 사용">' +
+          '<button type="button" class="btn btn-secondary btn-sm ed-hc-clear">지우기</button>' +
+        '</div></div>' +
+        '<div class="form-field full" style="flex-direction:row; gap:8px;">' +
+          '<button type="button" class="btn btn-primary btn-sm ed-hc-save">저장</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm ed-hc-cancel">취소</button>' +
+        '</div></div></div>' : "";
+
+      return '<div class="hero-admin-item ' + (isEd ? "editing" : "") + '" data-hc-id="' + escapeHtml(c.id) + '">' +
+        '<div class="hero-admin-row">' +
+          '<div class="hero-admin-thumb">' + thumbInner + '</div>' +
+          '<div class="hero-admin-info"><strong>' + escapeHtml(c.title) + ' (' + escapeHtml(c.price) + ')</strong><small>' + escapeHtml(c.subtitle) + '</small>' +
+            '<div><span class="pill-meta">' + escapeHtml(c.badge) + '</span><span class="pill-meta">' + escapeHtml(c.target) + '</span></div></div>' +
+          '<div class="hero-admin-actions">' +
+            '<button type="button" class="btn btn-secondary btn-sm hc-up" ' + (idx === 0 ? "disabled" : "") + '>▲</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm hc-down" ' + (idx === state.heroCards.length - 1 ? "disabled" : "") + '>▼</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm hc-edit">' + (isEd ? "닫기" : "수정") + '</button>' +
+            '<button type="button" class="btn btn-danger btn-sm hc-del">제거</button>' +
+          '</div>' +
+        '</div>' + edHtml + '</div>';
+    }).join("");
+
+    container.querySelectorAll(".hero-admin-item").forEach(function (row) {
+      var id = row.getAttribute("data-hc-id");
+      var idx = state.heroCards.findIndex(function (x) { return x.id === id; });
+      if (idx === -1) return;
+      row.querySelector(".hc-up").addEventListener("click", function () {
+        if (idx <= 0) return;
+        var t = state.heroCards[idx - 1]; state.heroCards[idx - 1] = state.heroCards[idx]; state.heroCards[idx] = t;
+        saveState(); renderHeroCards(); renderAdminHeroList();
+      });
+      row.querySelector(".hc-down").addEventListener("click", function () {
+        if (idx >= state.heroCards.length - 1) return;
+        var t = state.heroCards[idx + 1]; state.heroCards[idx + 1] = state.heroCards[idx]; state.heroCards[idx] = t;
+        saveState(); renderHeroCards(); renderAdminHeroList();
+      });
+      row.querySelector(".hc-edit").addEventListener("click", function () {
+        editingHeroCardId = editingHeroCardId === id ? null : id;
+        renderAdminHeroList();
+      });
+      row.querySelector(".hc-del").addEventListener("click", function () {
+        state.heroCards = state.heroCards.filter(function (x) { return x.id !== id; });
+        if (editingHeroCardId === id) editingHeroCardId = null;
+        saveState(); renderHeroCards(); renderAdminHeroList(); showToast("카드를 제거했습니다.");
+      });
+      var saveBtn = row.querySelector(".ed-hc-save");
+      if (saveBtn) {
+        var imgIn = row.querySelector(".ed-hc-imgurl");
+        row.querySelector(".ed-hc-file").addEventListener("change", function (ev) {
+          var f = ev.target.files && ev.target.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function (e) { imgIn.value = e.target.result || ""; showToast("이미지 불러오기 완료"); };
+          r.readAsDataURL(f);
+        });
+        row.querySelector(".ed-hc-clear").addEventListener("click", function () { imgIn.value = ""; });
+        saveBtn.addEventListener("click", function () {
+          state.heroCards[idx] = Object.assign({}, state.heroCards[idx], {
+            badge: row.querySelector(".ed-hc-badge").value.trim(),
+            price: row.querySelector(".ed-hc-price").value.trim(),
+            title: row.querySelector(".ed-hc-title").value.trim(),
+            subtitle: row.querySelector(".ed-hc-sub").value.trim(),
+            target: row.querySelector(".ed-hc-target").value,
+            photoPreset: row.querySelector(".ed-hc-preset").value,
+            imageUrl: imgIn.value.trim()
+          });
+          editingHeroCardId = null;
+          saveState(); renderHeroCards(); renderAdminHeroList(); showToast("카드가 수정되었습니다.");
+        });
+        row.querySelector(".ed-hc-cancel").addEventListener("click", function () { editingHeroCardId = null; renderAdminHeroList(); });
+      }
+    });
+  }
+
+  function renderAdminReviewsList() {
+    var w = document.getElementById("admin-reviews-list");
+    w.innerHTML = state.reviews.map(function (r) {
+      return '<div class="hero-admin-item"><div class="hero-admin-row"><div class="hero-admin-info"><strong>' +
+        escapeHtml(r.author) + ' · ' + escapeHtml(r.category) + ' (' + r.rating + '점)</strong><small>' + escapeHtml(r.text) +
+        '</small></div><button type="button" class="btn btn-danger btn-sm" data-dr="' + escapeHtml(r.id) + '">삭제</button></div></div>';
+    }).join("");
+    w.querySelectorAll("[data-dr]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.reviews = state.reviews.filter(function (x) { return x.id !== b.getAttribute("data-dr"); });
+        saveState(); renderReviewsPreview(); renderFullReviews(); renderAdminReviewsList();
+      });
+    });
+  }
+
+  function renderAdminFaqList() {
+    var w = document.getElementById("admin-faq-list");
+    w.innerHTML = state.faqs.map(function (f) {
+      return '<div class="hero-admin-item"><div class="hero-admin-row"><div class="hero-admin-info"><strong>' +
+        escapeHtml(f.q) + '</strong><small>' + escapeHtml(f.a) +
+        '</small></div><button type="button" class="btn btn-danger btn-sm" data-df="' + escapeHtml(f.id) + '">삭제</button></div></div>';
+    }).join("");
+    w.querySelectorAll("[data-df]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.faqs = state.faqs.filter(function (x) { return x.id !== b.getAttribute("data-df"); });
+        saveState(); renderFaq(); renderAdminFaqList();
+      });
+    });
+  }
+
+  function populateAdminInputs() {
+    document.getElementById("ed-promo-badge").value = state.promo.badge;
+    document.getElementById("ed-promo-btn").value = state.promo.buttonText;
+    document.getElementById("ed-promo-text").value = state.promo.text;
+    document.getElementById("ed-bot-title").value = state.bottom.title;
+    document.getElementById("ed-bot-sub").value = state.bottom.sub;
+    document.getElementById("ed-bot-tel").value = state.bottom.tel;
+    document.getElementById("ed-bot-kakao").value = state.bottom.kakaoUrl;
+    document.getElementById("ed-p-int100").value = state.pricing.internet100;
+    document.getElementById("ed-p-int500").value = state.pricing.internet500;
+    document.getElementById("ed-p-int1g").value = state.pricing.internet1g;
+    document.getElementById("ed-p-tvbasic").value = state.pricing.tvBasic;
+    document.getElementById("ed-p-tvprem").value = state.pricing.tvPremium;
+    document.getElementById("ed-p-purdirect").value = state.pricing.purifierDirect;
+    document.getElementById("ed-p-purice").value = state.pricing.purifierIce;
+    document.getElementById("ed-p-purhc").value = state.pricing.purifierHotCold;
+    document.getElementById("ed-d-b2").value = state.pricing.bundle2Discount;
+    document.getElementById("ed-d-b3").value = state.pricing.bundle3Discount;
+    document.getElementById("ed-sc-label").value = state.scarcity.label;
+    document.getElementById("ed-sc-used").value = state.scarcity.used;
+    document.getElementById("ed-sc-total").value = state.scarcity.total;
+  }
+
+  function bindEvents() {
+    document.getElementById("promo-close-btn").addEventListener("click", function () { state.promo.open = false; saveState(); renderBanners(); });
+    document.getElementById("promo-cta-btn").addEventListener("click", function () { navigateTarget("#calculator", "bundle"); });
+    document.getElementById("brand-home-btn").addEventListener("click", function () { switchView("landing"); });
+    document.getElementById("nav-internet-btn").addEventListener("click", function () { switchView("internet"); });
+    document.getElementById("btn-header-internet").addEventListener("click", function () { switchView("internet"); });
+    document.getElementById("btn-go-internet-detail").addEventListener("click", function () { switchView("internet"); });
+    document.getElementById("btn-internet-back").addEventListener("click", function () { switchView("landing"); });
+    document.getElementById("btn-open-admin").addEventListener("click", function () { switchView("admin"); });
+    document.getElementById("btn-admin-back").addEventListener("click", function () { switchView("landing"); });
+    document.getElementById("btn-more-reviews").addEventListener("click", function () { switchView("reviews"); });
+    document.getElementById("btn-reviews-back").addEventListener("click", function () { switchView("landing"); });
+
+    document.querySelectorAll("[data-scroll-target]").forEach(function (a) {
+      a.addEventListener("click", function (ev) { ev.preventDefault(); navigateTarget("#" + a.getAttribute("data-scroll-target"), ""); });
+    });
+
+    // Product tabs
+    document.querySelectorAll("#products .tab-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        activeProductTab = b.getAttribute("data-tab");
+        updateProductTabUI();
+        renderProducts();
+      });
+    });
+
+    // Main calculator
+    document.getElementById("chk-internet").addEventListener("change", function (e) { calcState.internet = e.target.checked; syncCalculatorUI(); });
+    document.getElementById("chk-tv").addEventListener("change", function (e) { calcState.tv = e.target.checked; syncCalculatorUI(); });
+    document.getElementById("chk-purifier").addEventListener("change", function (e) { calcState.purifier = e.target.checked; syncCalculatorUI(); });
+    document.querySelectorAll("#calculator [data-speed]").forEach(function (b) {
+      b.addEventListener("click", function () { if (calcState.internet) { calcState.speed = b.getAttribute("data-speed"); syncCalculatorUI(); } });
+    });
+    document.querySelectorAll("#calculator [data-tv]").forEach(function (b) {
+      b.addEventListener("click", function () { if (calcState.tv) { calcState.tvTier = b.getAttribute("data-tv"); syncCalculatorUI(); } });
+    });
+    document.querySelectorAll("#calculator [data-purifier]").forEach(function (b) {
+      b.addEventListener("click", function () { if (calcState.purifier) { calcState.purifierType = b.getAttribute("data-purifier"); syncCalculatorUI(); } });
+    });
+    document.getElementById("btn-apply-calc").addEventListener("click", function () {
+      document.getElementById("lead-name").focus();
+      showToast("선택하신 결합 조건이 하단 상담 신청에 연동되었습니다.");
+    });
+
+    // Internet detailed configurator
+    document.querySelectorAll("#ic-carriers .carrier-btn").forEach(function (b) {
+      b.addEventListener("click", function () { icState.carrier = b.getAttribute("data-carrier"); renderInternetConfigurator(); });
+    });
+    document.querySelectorAll("#ic-speeds .chip-radio").forEach(function (b) {
+      b.addEventListener("click", function () { icState.speed = b.getAttribute("data-icspeed"); renderInternetConfigurator(); });
+    });
+    document.querySelectorAll("#ic-tvs .chip-radio").forEach(function (b) {
+      b.addEventListener("click", function () { icState.tv = b.getAttribute("data-ictv"); renderInternetConfigurator(); });
+    });
+    document.getElementById("ic-opt-stb").addEventListener("change", function (e) { icState.stb = e.target.checked; renderInternetConfigurator(); });
+    document.getElementById("ic-opt-wifi").addEventListener("change", function (e) { icState.wifi = e.target.checked; renderInternetConfigurator(); });
+    document.getElementById("ic-opt-mesh").addEventListener("change", function (e) { icState.mesh = e.target.checked; renderInternetConfigurator(); });
+    document.getElementById("btn-ic-apply").addEventListener("click", function () {
+      var cName = CARRIER_PLANS[icState.carrier].name;
+      document.getElementById("lead-name").focus();
+      showToast(cName + " " + icState.speed + " 설정이 하단 상담 신청에 연동되었습니다.");
+    });
+
+    // Reviews filter
+    document.querySelectorAll("#reviews-filter-tabs .tab-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        activeReviewFilter = b.getAttribute("data-rcat");
+        document.querySelectorAll("#reviews-filter-tabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-rcat") === activeReviewFilter); });
+        renderFullReviews();
+      });
+    });
+    document.getElementById("reviews-search").addEventListener("input", renderFullReviews);
+    document.getElementById("reviews-sort").addEventListener("change", renderFullReviews);
+
+    // Bottom consultation form
+    document.getElementById("bottom-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("lead-name").value.trim();
+      var phone = document.getElementById("lead-phone").value.trim();
+      if (!name || !phone) { showToast("이름과 전화번호를 입력해 주세요."); return; }
+      document.getElementById("bottom-form").classList.add("hidden-view");
+      document.getElementById("bottom-confirm").classList.remove("hidden-view");
+      document.getElementById("bottom-confirm-text").textContent = name + "님(" + phone + ") 무료 요금 진단 신청이 접수되었습니다 (데모).";
+      showToast("상담 신청이 접수되었습니다 (데모).");
+    });
+    document.getElementById("bottom-reset-btn").addEventListener("click", function () {
+      document.getElementById("bottom-form").reset();
+      document.getElementById("bottom-confirm").classList.add("hidden-view");
+      document.getElementById("bottom-form").classList.remove("hidden-view");
+    });
+
+    // Admin tabs
+    document.querySelectorAll("[data-atab]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        activeAdminTab = b.getAttribute("data-atab");
+        document.querySelectorAll("[data-atab]").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-atab") === activeAdminTab); });
+        document.querySelectorAll(".admin-pane").forEach(function (p) { p.classList.toggle("hidden-view", p.id !== "admin-tab-" + activeAdminTab); });
+      });
+    });
+
+    document.getElementById("new-hc-file").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function (ev) { document.getElementById("new-hc-img-url").value = ev.target.result || ""; showToast("이미지 불러오기 완료"); };
+      r.readAsDataURL(f);
+    });
+    document.getElementById("new-hc-clear-img").addEventListener("click", function () {
+      document.getElementById("new-hc-img-url").value = "";
+      document.getElementById("new-hc-file").value = "";
+    });
+    document.getElementById("form-add-hero-card").addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.heroCards.push({
+        id: "hc-" + Date.now(),
+        badge: document.getElementById("new-hc-badge").value.trim(),
+        price: document.getElementById("new-hc-price").value.trim(),
+        title: document.getElementById("new-hc-title").value.trim(),
+        subtitle: document.getElementById("new-hc-subtitle").value.trim(),
+        target: document.getElementById("new-hc-target").value,
+        category: document.getElementById("new-hc-category").value,
+        size: document.getElementById("new-hc-size").value,
+        photoPreset: document.getElementById("new-hc-photo-preset").value,
+        imageUrl: document.getElementById("new-hc-img-url").value.trim(),
+        accentBadge: true
+      });
+      saveState(); renderHeroCards(); renderAdminHeroList(); e.target.reset(); showToast("새 이벤트 카드가 등록되었습니다.");
+    });
+    document.getElementById("btn-reset-hero-cards").addEventListener("click", function () {
+      state.heroCards = getDefaultHeroCards(); editingHeroCardId = null; saveState(); renderHeroCards(); renderAdminHeroList(); showToast("카드를 기본값으로 초기화했습니다.");
+    });
+
+    document.getElementById("btn-save-promo").addEventListener("click", function () {
+      state.promo.badge = document.getElementById("ed-promo-badge").value.trim();
+      state.promo.buttonText = document.getElementById("ed-promo-btn").value.trim();
+      state.promo.text = document.getElementById("ed-promo-text").value.trim();
+      saveState(); renderBanners(); showToast("상단 배너가 저장되었습니다.");
+    });
+    document.getElementById("btn-reopen-promo").addEventListener("click", function () { state.promo.open = true; saveState(); renderBanners(); });
+
+    document.getElementById("btn-save-bottom").addEventListener("click", function () {
+      state.bottom.title = document.getElementById("ed-bot-title").value.trim();
+      state.bottom.sub = document.getElementById("ed-bot-sub").value.trim();
+      state.bottom.tel = document.getElementById("ed-bot-tel").value.trim();
+      state.bottom.kakaoUrl = document.getElementById("ed-bot-kakao").value.trim();
+      saveState(); renderBanners(); showToast("하단 상담 배너가 저장되었습니다.");
+    });
+
+    document.getElementById("btn-save-pricing").addEventListener("click", function () {
+      state.pricing.internet100 = Number(document.getElementById("ed-p-int100").value) || 0;
+      state.pricing.internet500 = Number(document.getElementById("ed-p-int500").value) || 0;
+      state.pricing.internet1g = Number(document.getElementById("ed-p-int1g").value) || 0;
+      state.pricing.tvBasic = Number(document.getElementById("ed-p-tvbasic").value) || 0;
+      state.pricing.tvPremium = Number(document.getElementById("ed-p-tvprem").value) || 0;
+      state.pricing.purifierDirect = Number(document.getElementById("ed-p-purdirect").value) || 0;
+      state.pricing.purifierIce = Number(document.getElementById("ed-p-purice").value) || 0;
+      state.pricing.purifierHotCold = Number(document.getElementById("ed-p-purhc").value) || 0;
+      state.pricing.bundle2Discount = Number(document.getElementById("ed-d-b2").value) || 0;
+      state.pricing.bundle3Discount = Number(document.getElementById("ed-d-b3").value) || 0;
+      state.scarcity.label = document.getElementById("ed-sc-label").value.trim();
+      state.scarcity.used = Number(document.getElementById("ed-sc-used").value) || 0;
+      state.scarcity.total = Math.max(1, Number(document.getElementById("ed-sc-total").value) || 100);
+      saveState(); renderProducts(); renderScarcity(); syncCalculatorUI(); showToast("요금 및 소진 현황을 저장했습니다.");
+    });
+
+    document.getElementById("form-add-review").addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.reviews.unshift({
+        id: "rv-" + Date.now(),
+        author: document.getElementById("rv-author").value.trim(),
+        category: document.getElementById("rv-cat").value,
+        rating: Math.max(1, Math.min(5, Number(document.getElementById("rv-rating").value) || 5)),
+        save: document.getElementById("rv-save").value.trim(),
+        text: document.getElementById("rv-text").value.trim()
+      });
+      saveState(); renderReviewsPreview(); renderFullReviews(); renderAdminReviewsList(); e.target.reset(); showToast("후기가 등록되었습니다.");
+    });
+
+    document.getElementById("form-add-faq").addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.faqs.push({
+        id: "fq-" + Date.now(),
+        q: document.getElementById("fq-q").value.trim(),
+        a: document.getElementById("fq-a").value.trim()
+      });
+      saveState(); renderFaq(); renderAdminFaqList(); e.target.reset(); showToast("FAQ가 등록되었습니다.");
+    });
+
+    document.getElementById("btn-reset-all").addEventListener("click", function () {
+      safeRemove(STORAGE_KEY);
+      state = getDefaultState();
+      editingHeroCardId = null;
+      saveState();
+      initRender();
+      populateAdminInputs();
+      renderAdminHeroList();
+      renderAdminReviewsList();
+      renderAdminFaqList();
+      showToast("전체 데이터를 기본값으로 초기화했습니다.");
+    });
+  }
+
+  function initRender() {
+    renderBanners();
+    renderHeroCards();
+    renderScarcity();
+    renderProducts();
+    syncCalculatorUI();
+    renderInternetConfigurator();
+    renderReviewsPreview();
+    renderFaq();
+  }
+
+  var booted = false;
+  function bootApp() {
+    if (booted) return;
+    booted = true;
+    try {
+      bindEvents();
+      initRender();
+    } catch (err) {
+      if (typeof console !== "undefined" && console.error) {
+        console.error("SaveMore boot error:", err);
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootApp);
+  } else {
+    bootApp();
+  }
+})();
+</script>
+</body>
+</html>
