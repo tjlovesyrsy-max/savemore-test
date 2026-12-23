@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>공시 상품 통합 검색 · KCD 보상 시뮬레이터 & 약관 공백 분석기</title>
+  <style>
+    /* =========================================================================
+       ARCHITECTURE & INTEGRATION ROADMAP
+       -------------------------------------------------------------------------
+       1) 단일 파일 Zero-CDN 구조: 브라우저 단독 실행, 개인식별정보 서버 전송 없음
+       2) 공시 데이터 소스 우선순위:
+          a. 호스팅 환경(http/https): ./disclosures.json?t=... 실시간 fetch
+          b. 수동 업로드: 로컬 disclosures.json 파일 즉시 반영
+          c. GitHub Actions workflow_dispatch / 백엔드 웹훅 트리거(설정 모달)
+          d. 오프라인 폴백: 내장 baseline 데이터 + try/catch localStorage 캐시
+       3) 추후 AI PDF/약관 OCR API 연동 시 Tab 2 parseTermsText()를 API 응답으로 교체
+       ========================================================================= */
+
+    :root {
+      --navy-950: #0b1426;
+      --navy-900: #111f38;
+      --navy-800: #1b2f52;
+      --navy-700: #29436e;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --indigo-600: #4338ca;
+      --indigo-500: #4f46e5;
+      --indigo-100: #e0e7ff;
+      --indigo-50: #eef2ff;
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+      --amber-700: #b45309;
+      --amber-600: #d97706;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+      --rose-700: #be123c;
+      --rose-600: #e11d48;
+      --rose-100: #ffe4e6;
+      --rose-50: #fff1f2;
+      --white: #ffffff;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #e8eef6 0%, #f8fafc 240px, #f1f5f9 100%);
+      color: var(--slate-900);
+      line-height: 1.5;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      min-height: 100vh;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* Compliance Banner */
+    .compliance-banner {
+      background: linear-gradient(90deg, var(--navy-950), var(--navy-800));
+      color: #e2e8f0;
+      padding: 10px 16px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      border-bottom: 2px solid var(--emerald-500);
+      flex-wrap: wrap;
+    }
+    .compliance-badge {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .app-shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 16px 16px 52px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--indigo-600) 100%);
+      color: var(--white);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(67, 56, 202, 0.25);
+    }
+    .brand-title { margin: 0; font-size: 19px; font-weight: 800; color: var(--navy-900); letter-spacing: -0.02em; }
+    .brand-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--slate-500); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Main Mode Navigation Tabs */
+    .main-nav {
+      display: flex;
+      gap: 8px;
+      background: var(--white);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .main-nav-btn {
+      flex: 1;
+      min-width: 220px;
+      border: none;
+      background: transparent;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-600);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.16s ease;
+    }
+    .main-nav-btn:hover { background: var(--slate-50); color: var(--navy-900); }
+    .main-nav-btn.active {
+      background: var(--navy-900);
+      color: var(--white);
+      box-shadow: 0 3px 10px rgba(17, 31, 56, 0.2);
+    }
+    .main-view { display: none; }
+    .main-view.active { display: block; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--slate-300); border-radius: var(--radius-sm);
+      padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: var(--white); color: var(--slate-700); white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--slate-50); border-color: var(--slate-400); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--navy-900); color: var(--white); border-color: var(--navy-900); }
+    .btn-primary:hover { background: var(--navy-800); border-color: var(--navy-800); }
+    .btn-indigo { background: var(--indigo-600); color: var(--white); border-color: var(--indigo-600); }
+    .btn-indigo:hover { background: var(--indigo-500); border-color: var(--indigo-500); }
+    .btn-emerald { background: var(--emerald-600); color: var(--white); border-color: var(--emerald-600); }
+    .btn-emerald:hover { background: var(--emerald-700); border-color: var(--emerald-700); }
+    .btn-ghost-danger { color: var(--rose-600); border-color: transparent; background: transparent; padding: 5px 8px; }
+    .btn-ghost-danger:hover { background: var(--rose-50); border-color: var(--rose-100); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Tags & Badges */
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .tag-emerald { background: var(--emerald-100); color: var(--emerald-700); }
+    .tag-amber { background: var(--amber-100); color: var(--amber-700); }
+    .tag-rose { background: var(--rose-100); color: var(--rose-700); }
+    .tag-indigo { background: var(--indigo-100); color: var(--indigo-600); }
+    .tag-navy { background: #dbeafe; color: var(--navy-900); }
+    .tag-slate { background: var(--slate-200); color: var(--slate-700); }
+
+    /* Sync Control Bar */
+    .sync-bar {
+      background: linear-gradient(135deg, var(--navy-900) 0%, #1d3560 100%);
+      color: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+    .sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12.5px; }
+    .sync-dot {
+      width: 9px; height: 9px; border-radius: 999px; background: var(--emerald-500);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); display: inline-block; margin-right: 5px;
+    }
+    .sync-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sync-bar .btn { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28); }
+    .sync-bar .btn:hover { background: rgba(255,255,255,0.2); }
+    .sync-bar .btn-sync-primary { background: var(--emerald-600); border-color: var(--emerald-500); color: #fff; }
+    .sync-bar .btn-sync-primary:hover { background: var(--emerald-700); }
+
+    /* Cards */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--slate-100);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fafcff;
+    }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--navy-900); display: flex; align-items: center; gap: 8px; }
+    .card-subtitle { font-size: 12px; color: var(--slate-500); margin-top: 2px; }
+    .card-body { padding: 18px; }
+
+    /* Hero Search Controls */
+    .search-hero-box {
+      display: grid;
+      grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      .search-hero-box { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .search-hero-box { grid-template-columns: 1fr; }
+    }
+
+    .input, .select, .textarea {
+      border: 1px solid var(--slate-300); border-radius: var(--radius-sm);
+      padding: 9px 11px; font-size: 14px; background: var(--white);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none; border-color: var(--indigo-500); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    .textarea { width: 100%; min-height: 82px; resize: vertical; line-height: 1.5; }
+
+    .disclosure-note {
+      font-size: 12px; color: var(--slate-600); background: var(--indigo-50);
+      border: 1px solid #c7d2fe; border-radius: var(--radius-sm);
+      padding: 9px 12px; margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start;
+    }
+
+    /* Product Cards Grid */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1060px) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 660px) { .product-grid { grid-template-columns: 1fr; } }
+
+    .product-card {
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: var(--white);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+    .product-card:hover {
+      border-color: var(--indigo-500);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .product-card.selected {
+      border-color: var(--indigo-600);
+      box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.2);
+      background: #fafbff;
+    }
+    .product-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .product-insurer { font-size: 12.5px; font-weight: 800; color: var(--indigo-600); }
+    .product-name { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--navy-900); line-height: 1.35; }
+    .product-highlight { margin: 0; font-size: 12px; color: var(--slate-600); }
+    .product-bottom {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--slate-100);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .product-price { font-size: 15px; font-weight: 800; color: var(--navy-900); font-variant-numeric: tabular-nums; }
+    .product-price-sub { font-size: 11px; color: var(--slate-500); }
+
+    /* Simulator Panel */
+    .sim-panel {
+      border: 2px solid var(--indigo-500);
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 18px;
+    }
+    .sim-header {
+      background: linear-gradient(90deg, var(--indigo-600), var(--navy-800));
+      color: var(--white);
+      padding: 16px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .sim-controls {
+      background: var(--slate-50);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+    }
+    .slider-wrap { flex: 1; min-width: 240px; }
+    .slider-wrap input[type="range"] { width: 100%; accent-color: var(--indigo-600); cursor: pointer; }
+    .premium-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--white); border: 1px solid var(--slate-300); border-radius: 10px;
+      padding: 6px 12px;
+    }
+    .premium-box input {
+      width: 78px; border: none; font-size: 18px; font-weight: 800;
+      color: var(--indigo-600); text-align: right; outline: none; font-variant-numeric: tabular-nums;
+    }
+    .sim-warning {
+      background: var(--amber-50); border-bottom: 1px solid #fde68a;
+      color: var(--amber-700); padding: 9px 20px; font-size: 12.5px; font-weight: 600;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--slate-200); border-radius: var(--radius-md); }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 13px; }
+    .data-table th {
+      background: var(--slate-50); color: var(--slate-600); font-weight: 700; text-align: left;
+      padding: 10px 12px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; font-size: 12px;
+    }
+    .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: #f8fbff; }
+    .data-table tr.group-row td {
+      background: #eef2ff; color: var(--navy-900); font-weight: 800; font-size: 12px;
+      padding: 7px 12px; border-bottom: 1px solid #c7d2fe;
+    }
+    .kcd-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px; background: var(--slate-100); color: var(--navy-900);
+      padding: 2px 6px; border-radius: 5px; font-weight: 700; white-space: nowrap;
+    }
+    .payout-val { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--navy-900); text-align: right; white-space: nowrap; }
+    .payout-zero { color: var(--slate-400); font-weight: 600; text-align: right; white-space: nowrap; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      background: var(--white); border-radius: var(--radius-lg); width: 100%; max-width: 540px;
+      box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .modal-head {
+      padding: 15px 18px; border-bottom: 1px solid var(--slate-200);
+      display: flex; justify-content: space-between; align-items: center; background: var(--slate-50);
+    }
+    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--slate-200); display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* Existing Analyzer Layout (Tab 2) */
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+    @media (max-width: 1024px) { .workspace-grid { grid-template-columns: 1fr; } }
+
+    .case-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 12px 16px; background: var(--white); border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md); margin-bottom: 16px;
+    }
+    .case-bar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .case-bar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 768px) { .case-bar-right { margin-left: 0; width: 100%; } }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--slate-600); }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 640px) { .preset-grid { grid-template-columns: 1fr; } }
+    .preset-btn {
+      text-align: left; padding: 10px 12px; border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200); background: var(--slate-50); cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--indigo-500); background: var(--indigo-50); }
+    .preset-btn.active { border-color: var(--indigo-600); background: var(--indigo-50); box-shadow: 0 0 0 2px rgba(67,56,202,0.15); }
+    .preset-name { font-size: 13px; font-weight: 700; color: var(--navy-900); display: block; }
+    .preset-desc { font-size: 11.5px; color: var(--slate-600); display: block; margin-top: 2px; }
+
+    .tab-bar { display: flex; gap: 4px; background: var(--slate-100); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; border: none; background: transparent; padding: 8px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 700; color: var(--slate-600); cursor: pointer; }
+    .tab-btn.active { background: var(--white); color: var(--navy-900); box-shadow: var(--shadow-sm); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .rider-inline-input { width: 100%; min-width: 72px; padding: 5px 7px; font-size: 12.5px; border: 1px solid var(--slate-200); border-radius: 6px; background: var(--white); }
+    .amount-input { width: 82px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .score-hero {
+      display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 18px; align-items: center;
+      padding: 18px; background: linear-gradient(135deg, var(--navy-900) 0%, #1d3560 100%);
+      color: var(--white); border-radius: var(--radius-lg); margin-bottom: 18px; box-shadow: var(--shadow-md);
+    }
+    @media (max-width: 540px) { .score-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
+    .score-ring-wrap { position: relative; width: 132px; height: 132px; display: flex; align-items: center; justify-content: center; }
+    .score-ring-svg { width: 132px; height: 132px; transform: rotate(-90deg); }
+    .score-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .score-number { font-size: 36px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .score-label { font-size: 11px; color: #cbd5e1; margin-top: 4px; font-weight: 600; }
+    .score-meta-title { font-size: 18px; font-weight: 800; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .score-meta-desc { font-size: 13px; color: #dbeafe; margin: 0 0 12px; }
+    .risk-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .risk-pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid rgba(255,255,255,0.2); }
+    .risk-pill.danger { background: rgba(244,63,94,0.26); border-color: rgba(253,164,175,0.5); color: #ffe4e6; }
+    .risk-pill.warn { background: rgba(245,158,11,0.24); border-color: rgba(252,211,77,0.5); color: #fef3c7; }
+    .risk-pill.ok { background: rgba(16,185,129,0.24); border-color: rgba(110,231,183,0.5); color: #d1fae5; }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 640px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-box { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 12px; box-shadow: var(--shadow-sm); }
+    .kpi-label { font-size: 11.5px; color: var(--slate-500); font-weight: 600; }
+    .kpi-value { font-size: 20px; font-weight: 800; color: var(--navy-900); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--slate-500); margin-top: 2px; }
+
+    .gap-list { display: flex; flex-direction: column; gap: 12px; }
+    .gap-item { border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 11px 13px; background: var(--white); }
+    .gap-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .gap-name { font-size: 13px; font-weight: 700; color: var(--navy-900); display: flex; align-items: center; gap: 6px; }
+    .gap-numbers { font-size: 12.5px; color: var(--slate-700); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+    .benchmark-inline { width: 66px; padding: 2px 5px; font-size: 12px; border: 1px solid var(--slate-300); border-radius: 5px; text-align: right; background: var(--slate-50); }
+    .bar-track { height: 10px; background: var(--slate-100); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .bar-fill.good { background: linear-gradient(90deg, #10b981, #059669); }
+    .bar-fill.mid { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .bar-fill.low { background: linear-gradient(90deg, #f43f5e, #be123c); }
+    .gap-note { font-size: 11.5px; color: var(--slate-500); margin-top: 5px; }
+
+    .alert-list { display: flex; flex-direction: column; gap: 9px; }
+    .alert-item { border-radius: var(--radius-md); padding: 11px 13px; border: 1px solid var(--slate-200); background: var(--slate-50); display: flex; gap: 10px; align-items: flex-start; }
+    .alert-item.danger { background: var(--rose-50); border-color: #fecdd3; }
+    .alert-item.warn { background: var(--amber-50); border-color: #fde68a; }
+    .alert-item.ok { background: var(--emerald-50); border-color: #a7f3d0; }
+    .alert-item.info { background: var(--indigo-50); border-color: #c7d2fe; }
+    .alert-title { font-size: 13px; font-weight: 700; color: var(--slate-900); margin: 0 0 2px; }
+    .alert-desc { font-size: 12px; color: var(--slate-600); margin: 0; }
+
+    .strategy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .strategy-grid { grid-template-columns: 1fr; } }
+    .action-card { border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px; background: var(--white); display: flex; flex-direction: column; gap: 6px; }
+    .action-card.priority-high { border-top: 3px solid var(--rose-600); }
+    .action-card.priority-mid { border-top: 3px solid var(--amber-600); }
+    .action-card.priority-keep { border-top: 3px solid var(--emerald-600); }
+    .action-rank { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .action-title { font-size: 14px; font-weight: 800; color: var(--navy-900); margin: 0; }
+    .action-reason { font-size: 12.5px; color: var(--slate-600); margin: 0; }
+    .action-effect { font-size: 11.5px; font-weight: 600; color: var(--indigo-600); background: var(--indigo-50); padding: 5px 8px; border-radius: 6px; margin-top: auto; }
+
+    .script-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 820px) { .script-grid { grid-template-columns: 1fr; } }
+    .script-box { border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+    .script-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .script-title { font-size: 13px; font-weight: 700; color: var(--navy-900); }
+    .script-text { margin: 0; font-size: 13px; color: var(--slate-700); line-height: 1.65; white-space: pre-wrap; background: var(--white); border: 1px solid var(--slate-200); border-radius: 8px; padding: 11px 12px; }
+
+    .toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { background: var(--navy-900); color: var(--white); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(8px); transition: all 0.2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .helper-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--slate-500); }
+    .empty-state { padding: 28px 16px; text-align: center; color: var(--slate-500); font-size: 13.5px; }
+    .app-footer { text-align: center; font-size: 12px; color: var(--slate-500); margin-top: 24px; padding: 12px 0; }
+    .print-only-header, .print-rider-table-wrap { display: none; }
+
+    @media (max-width: 768px) {
+      .input, .select, .textarea, .rider-inline-input, .benchmark-inline { font-size: 16px; }
+      .brand-title { font-size: 16.5px; }
+      .app-header { padding: 14px 16px; }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff !important; font-size: 11px; color: #0f172a; }
+      .compliance-banner, .app-header, .main-nav, .sync-bar, .case-bar, .input-column, .no-print, .toast-container, .app-footer, #view-disclosure { display: none !important; }
+      #view-analyzer { display: block !important; }
+      .print-only-header { display: flex !important; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+      .print-only-title { font-size: 18px; font-weight: 800; margin: 0; }
+      .app-shell { max-width: 100%; padding: 0; margin: 0; }
+      .workspace-grid { display: block; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; margin-bottom: 10px; }
+      .score-hero { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 12px 14px; }
+      .score-meta-desc, .score-label { color: #334155 !important; }
+      .risk-pill { background: #e2e8f0 !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+      .strategy-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px; }
+      .script-grid { grid-template-columns: 1fr !important; }
+      .benchmark-inline { border: none; background: transparent; width: auto; }
+      .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-rider-table-wrap { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <div style="margin:16px;padding:16px 20px;border:2px solid #d97706;background:#fffbeb;color:#78350f;border-radius:12px;font-family:sans-serif;line-height:1.6;">
+      <strong>JavaScript가 비활성화된 환경입니다.</strong><br/>
+      Google Drive 미리보기 등 일부 뷰어에서는 대화형 웹앱이 실행되지 않아 화면이 비어 보일 수 있습니다.
+      파일을 <strong>다운로드한 뒤 Chrome · Safari · Edge 브라우저에서 직접 열어 주세요.</strong>
+    </div>
+  </noscript>
+
+  <div class="compliance-banner" role="status">
+    <span class="compliance-badge">로컬 전용 · 보안 안내</span>
+    <span>데모/내부 분석용 — 주민번호 등 개인식별정보는 입력하지 마세요. 모든 데이터는 브라우저 안에서만 처리됩니다.</span>
+  </div>
+
+  <div class="app-shell">
+
+    <div class="print-only-header">
+      <div>
+        <h1 class="print-only-title">보험 보장범위 분석 요약 리포트</h1>
+        <div style="font-size:11px; color:#475569; margin-top:2px;">내부 상담·고객 안내용 (비식별 가명 기준 / 약관별 상세 면책·감액 조건 별도 확인 필요)</div>
+      </div>
+      <div style="font-size:11px; color:#475569; text-align:right;">
+        <div>분석 대상: <strong id="printCaseAlias">샘플 A</strong></div>
+        <div id="printDate"></div>
+      </div>
+    </div>
+
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">보험 공시 통합 검색 · KCD 보상 시뮬레이터</h1>
+          <p class="brand-sub">판매사·상품명 검색 · 질병코드별 보상금 시뮬레이션 · 고객 약관 공백 진단 및 상담 화법 생성</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btnExportJson">분석 JSON 내보내기</button>
+        <button type="button" class="btn" id="btnImportJsonTrigger">분석 JSON 불러오기</button>
+        <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
+        <button type="button" class="btn btn-primary" id="btnPrintReport">1장 고객 리포트 인쇄 / PDF</button>
+      </div>
+    </header>
+
+    <!-- Primary Navigation -->
+    <nav class="main-nav" aria-label="주요 기능 탭">
+      <button type="button" class="main-nav-btn active" data-view="disclosure" id="navBtnDisclosure">
+        🔎 공시 상품 통합 검색 & KCD 시뮬레이터
+      </button>
+      <button type="button" class="main-nav-btn" data-view="analyzer" id="navBtnAnalyzer">
+        📋 내 고객 약관·공백 분석 & 상담 화법
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         VIEW 1: PUBLIC DISCLOSURE SEARCH & KCD SIMULATOR (PRIMARY HERO)
+         ===================================================================== -->
+    <div class="main-view active" id="view-disclosure">
+
+      <!-- Sync Control Bar -->
+      <section class="sync-bar" aria-label="공시 데이터 동기화 상태">
+        <div class="sync-meta">
+          <span><span class="sync-dot"></span><strong>마지막 동기화:</strong> <span id="syncLastUpdated">-</span></span>
+          <span><strong>수집 주기:</strong> 매일 오전 06:00 KST (GitHub Actions 자동 갱신)</span>
+          <span class="tag" style="background:rgba(255,255,255,0.16); color:#e2e8f0;" id="syncSourceBadge">내장 기준 데이터</span>
+        </div>
+        <div class="sync-actions">
+          <button type="button" class="btn btn-sync-primary btn-sm" id="btnSyncNow">지금 공시 동기화</button>
+          <button type="button" class="btn btn-sm" id="btnUploadDisclosureTrigger">disclosures.json 가져오기</button>
+          <input type="file" id="disclosureFileInput" accept="application/json,.json" hidden />
+          <button type="button" class="btn btn-sm" id="btnOpenSyncSettings">원격 트리거 설정</button>
+        </div>
+      </section>
+
+      <!-- Search Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">공시 상품 통합 검색 (판매사 · 상품명)</h2>
+            <div class="card-subtitle">손해보험·생명보험 상품명, 보험사명, 유형으로 즉시 필터링하고 KCD 질병코드별 예상 보상금을 시뮬레이션하세요.</div>
+          </div>
+          <span class="tag tag-indigo" id="disclosureCountBadge">0개 상품</span>
+        </div>
+        <div class="card-body">
+          <div class="search-hero-box">
+            <input type="search" id="searchQueryInput" class="input" placeholder="판매사(보험사) 또는 상품명 검색 (예: 메리츠, 삼성, 실손, 뇌혈관)" />
+            <select id="filterAssociation" class="select" aria-label="협회 필터">
+              <option value="ALL">전체 협회 (손보·생보)</option>
+              <option value="손해보험">손해보험협회</option>
+              <option value="생명보험">생명보험협회</option>
+            </select>
+            <select id="filterCategory" class="select" aria-label="상품 유형 필터">
+              <option value="ALL">전체 유형</option>
+              <option value="실손">실손의료비</option>
+              <option value="암">암보험</option>
+              <option value="뇌·심">뇌·심장질환</option>
+              <option value="종합">종합건강</option>
+              <option value="간병">치매·간병</option>
+              <option value="종신">종신보험</option>
+            </select>
+            <select id="sortProducts" class="select" aria-label="정렬 기준">
+              <option value="origin">공개 확인 우선</option>
+              <option value="insurer">보험사명순</option>
+              <option value="premium_asc">예시 보험료 낮은순</option>
+              <option value="premium_desc">예시 보험료 높은순</option>
+            </select>
+          </div>
+
+          <div class="disclosure-note">
+            <span aria-hidden="true">ℹ️</span>
+            <span id="disclosureDisclaimer">
+              <strong>데이터 출처 안내:</strong> <strong>공개 확인</strong> 배지는 공개 비교 정보에서 확인된 실손의료비 상품명·예시보험료이며, <strong>예시 모델</strong> 배지는 KCD 보상 시뮬레이션용 대표 가정치입니다. 실제 보험료·약관·면책 조건은 반드시 가입설계서에서 확인하세요.
+            </span>
+          </div>
+
+          <div class="product-grid" id="productGrid"></div>
+          <div id="productEmptyState" class="empty-state" style="display:none;">
+            검색 조건에 맞는 상품이 없습니다. 검색어나 필터를 조정해 보세요.
+          </div>
+        </div>
+      </section>
+
+      <!-- KCD Simulator Panel -->
+      <section class="sim-panel" id="kcdSimulatorPanel" aria-live="polite">
+        <div class="sim-header">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="tag" style="background:rgba(255,255,255,0.2); color:#fff;" id="simAssociationBadge">손해보험</span>
+              <span class="tag" style="background:rgba(16,185,129,0.28); color:#d1fae5;" id="simCategoryBadge">실손</span>
+              <span class="tag" style="background:rgba(255,255,255,0.16); color:#e2e8f0;" id="simOriginBadge">공개 확인</span>
+            </div>
+            <h2 style="margin:0; font-size:18px; font-weight:800;" id="simProductTitle">상품을 선택하세요</h2>
+            <div style="font-size:12.5px; color:#dbeafe; margin-top:2px;" id="simProductSub">아래 검색 결과에서 "이 상품 시뮬레이션"을 클릭하면 KCD 질병코드별 예상 보상금이 계산됩니다.</div>
+          </div>
+          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.3);" id="btnSendSimToAnalyzer">
+            내 고객 분석기에 특약 담기 →
+          </button>
+        </div>
+
+        <div class="sim-controls">
+          <div class="slider-wrap">
+            <label for="simPremiumSlider" style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:4px;">
+              <span>월 납입 보험료 조정 (예시 비례 환산)</span>
+              <span id="simScaleBadge" class="tag tag-indigo">기준 1.0배</span>
+            </label>
+            <input type="range" id="simPremiumSlider" min="1" max="30" step="0.5" value="6" />
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b;">
+              <span>1만원</span><span>10만원</span><span>20만원</span><span>30만원</span>
+            </div>
+          </div>
+          <div class="premium-box">
+            <span style="font-size:12px; color:#64748b; font-weight:700;">월</span>
+            <input type="number" id="simPremiumInput" min="1" max="30" step="0.5" value="6" aria-label="월 보험료(만원) 직접 입력" />
+            <span style="font-size:12px; color:#334155; font-weight:700;">만원</span>
+          </div>
+        </div>
+
+        <div class="sim-warning">
+          예시 산출치 (실제 가입설계서·약관 기준 확인 필수) — 보험료 변동에 따른 진단비 비례 환산은 이해를 돕기 위한 추정 모델이며, 실제 보험료는 연령·성별·직업·면책/감액·해약환급금 유형에 따라 달라집니다.
+        </div>
+
+        <div style="padding:14px;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:200px;">질병 / 담보명</th>
+                  <th style="width:170px;">KCD 질병코드</th>
+                  <th style="width:92px;">보장 여부</th>
+                  <th style="width:130px; text-align:right;">예상 보상금(만원)</th>
+                  <th>약관 주의 포인트</th>
+                </tr>
+              </thead>
+              <tbody id="kcdTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 2: EXISTING COVERAGE GAP ANALYZER & SALES SCRIPT GENERATOR
+         ===================================================================== -->
+    <div class="main-view" id="view-analyzer">
+
+      <section class="case-bar" aria-label="로컬 케이스 저장 관리">
+        <div class="case-bar-group">
+          <label for="caseAliasInput" style="font-size:12px; font-weight:700; color:#334155;">비식별 케이스 별칭</label>
+          <input type="text" id="caseAliasInput" class="input" style="width:175px; padding:6px 10px;" value="샘플 A (30대 직장인)" placeholder="예: 샘플 A" maxlength="40" />
+          <button type="button" class="btn btn-emerald btn-sm" id="btnSaveCase">로컬 저장</button>
+        </div>
+        <div class="case-bar-right">
+          <select id="savedCasesSelect" class="select" style="min-width:190px; padding:6px 8px; font-size:13px;" aria-label="저장된 케이스 목록">
+            <option value="">저장된 케이스 선택...</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="btnLoadCase">불러오기</button>
+          <button type="button" class="btn btn-sm btn-ghost-danger" id="btnDeleteCase">삭제</button>
+          <span id="storageModeBadge" class="tag tag-slate">브라우저 저장소</span>
+        </div>
+      </section>
+
+      <main class="workspace-grid">
+        <div class="input-column">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">1. 보장 정보 빠른 입력</h2>
+                <div class="card-subtitle">샘플 프리셋 로드 · 약관/증권 요약 텍스트 자동 파싱 · 개별 특약 편집</div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnClearRiders">목록 초기화</button>
+            </div>
+            <div class="card-body">
+              <div class="tab-bar" role="tablist">
+                <button type="button" class="tab-btn active" data-tab="presets" role="tab" aria-selected="true">샘플 프리셋</button>
+                <button type="button" class="tab-btn" data-tab="parser" role="tab" aria-selected="false">텍스트 자동 파싱</button>
+                <button type="button" class="tab-btn" data-tab="add" role="tab" aria-selected="false">특약 직접 추가</button>
+              </div>
+
+              <div class="tab-panel active" id="tab-presets">
+                <div class="preset-grid">
+                  <button type="button" class="preset-btn active" data-preset="office30">
+                    <span class="preset-name">30대 직장인</span>
+                    <span class="preset-desc">실손2세대 + 갱신형 암 위주, 뇌/심장 협소</span>
+                  </button>
+                  <button type="button" class="preset-btn" data-preset="breadwinner40">
+                    <span class="preset-name">40대 가장</span>
+                    <span class="preset-desc">사망·입원 과다, 뇌/심장·표적항암 공백</span>
+                  </button>
+                  <button type="button" class="preset-btn" data-preset="couple50">
+                    <span class="preset-name">50대 부부</span>
+                    <span class="preset-desc">비갱신 부족·치매/간병 공백·중복특약</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="tab-parser">
+                <label for="rawPolicyText" style="display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:6px;">
+                  증권/약관 요약 텍스트 붙여넣기 (키워드·만원/억·갱신형·실손 세대 자동 추출)
+                </label>
+                <textarea id="rawPolicyText" class="textarea" placeholder="예: 암진단비 2000만원 갱신형, 실손 2세대, 유사암 400만원, 뇌출혈 2000만원, 급성심근경색 1000만원 갱신형, 일상생활배상책임 1억원, 입원일당 5만원"></textarea>
+                <div class="helper-row">
+                  <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:#334155; font-weight:600;">
+                    <input type="checkbox" id="parserReplaceToggle" />
+                    기존 목록 덮어쓰기 (해제 시 추가)
+                  </label>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-sm" id="btnFillSampleText">예시 문구 넣기</button>
+                    <button type="button" class="btn btn-indigo btn-sm" id="btnParseText">자동 분석 반영</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-panel" id="tab-add">
+                <form id="addRiderForm" class="form-grid">
+                  <div class="field">
+                    <label for="newCategory">보장 항목</label>
+                    <select id="newCategory" class="select">
+                      <option value="cancer_general">암 · 일반암 진단비</option>
+                      <option value="cancer_similar">암 · 유사암/소액암</option>
+                      <option value="cancer_targeted">암 · 표적항암</option>
+                      <option value="brain_hemorrhage">뇌질환 · 뇌출혈 (협소)</option>
+                      <option value="brain_stroke">뇌질환 · 뇌졸중 (중간)</option>
+                      <option value="brain_cvd">뇌질환 · 뇌혈관질환 (전체)</option>
+                      <option value="heart_ami">심장질환 · 급성심근경색 (협소)</option>
+                      <option value="heart_ihd">심장질환 · 허혈성심장질환 (전체)</option>
+                      <option value="silson_1">실손의료비 · 1세대 (구실손)</option>
+                      <option value="silson_2">실손의료비 · 2세대 (표준화)</option>
+                      <option value="silson_3">실손의료비 · 3세대 (착한실손)</option>
+                      <option value="silson_4">실손의료비 · 4세대 (현행)</option>
+                      <option value="surgery">수술비</option>
+                      <option value="hospital_daily">입원일당</option>
+                      <option value="death">사망보험금</option>
+                      <option value="disability">후유장해 (3% 이상 등)</option>
+                      <option value="liability">일상생활배상책임</option>
+                      <option value="driver">운전자보험 (형사합의·벌금)</option>
+                      <option value="dementia">치매·간병</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="newPolicyName">보험사/상품 별칭</label>
+                    <input type="text" id="newPolicyName" class="input" placeholder="예: A손보 종합보험" maxlength="40" />
+                  </div>
+                  <div class="field">
+                    <label for="newAmount">보장 금액 (만원)</label>
+                    <input type="number" id="newAmount" class="input" min="0" step="1" value="1000" />
+                  </div>
+                  <div class="field">
+                    <label for="newRenewal">갱신 여부</label>
+                    <select id="newRenewal" class="select">
+                      <option value="비갱신">비갱신</option>
+                      <option value="갱신형">갱신형</option>
+                    </select>
+                  </div>
+                  <div class="field" style="grid-column: 1 / -1;">
+                    <label for="newNote">만기 / 약관 메모</label>
+                    <input type="text" id="newNote" class="input" placeholder="예: 90세 만기, 유사암 20% 제한 확인 필요" maxlength="80" />
+                  </div>
+                  <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn btn-emerald">+ 특약 추가</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">2. 가입 특약 상세 편집기</h2>
+                <div class="card-subtitle">금액·갱신유형·범위 항목을 직접 수정하면 우측 진단 결과가 즉시 갱신됩니다.</div>
+              </div>
+              <span class="tag tag-indigo" id="riderCountBadge">0건</span>
+            </div>
+            <div class="card-body" style="padding:12px;">
+              <div class="table-wrap">
+                <table class="data-table" style="min-width:560px;">
+                  <thead>
+                    <tr>
+                      <th>보장 항목</th>
+                      <th>상품 별칭</th>
+                      <th style="text-align:right;">금액(만원)</th>
+                      <th>갱신</th>
+                      <th>메모</th>
+                      <th style="width:42px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="riderTableBody"></tbody>
+                </table>
+              </div>
+              <div id="riderEmptyState" class="empty-state" style="display:none;">
+                등록된 특약이 없습니다. 상단 프리셋을 불러오거나 텍스트 파싱/직접 추가를 이용하세요.
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="dashboard-column">
+          <section class="score-hero" aria-live="polite">
+            <div class="score-ring-wrap">
+              <svg class="score-ring-svg" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10"></circle>
+                <circle id="scoreRingArc" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+              </svg>
+              <div class="score-ring-center">
+                <span class="score-number" id="overallScore">0</span>
+                <span class="score-label">종합 보장점수</span>
+              </div>
+            </div>
+            <div>
+              <h2 class="score-meta-title">
+                <span id="scoreGradeLabel">분석 대기</span>
+                <span class="tag tag-emerald">실시간 산출</span>
+              </h2>
+              <p class="score-meta-desc" id="scoreSummaryText">가입 특약을 입력하면 권장 기준 대비 공백, 협소 약관, 갱신 리스크, 중복 여부를 자동으로 진단합니다.</p>
+              <div class="risk-pills" id="riskPills"></div>
+            </div>
+          </section>
+
+          <section class="kpi-strip">
+            <div class="kpi-box">
+              <div class="kpi-label">갱신형 특약 비중</div>
+              <div class="kpi-value" id="kpiRenewalRatio">0%</div>
+              <div class="kpi-sub" id="kpiRenewalSub">비갱신 0 / 갱신 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">핵심 보장 충족 항목</div>
+              <div class="kpi-value" id="kpiCoveredCount">0 / 8</div>
+              <div class="kpi-sub">권장 기준 80% 이상</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">약관 협소/주의 건수</div>
+              <div class="kpi-value" id="kpiAlertCount">0건</div>
+              <div class="kpi-sub">뇌·심장·실손 등 점검</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">중복·과다 체크</div>
+              <div class="kpi-value" id="kpiDupCount">0건</div>
+              <div class="kpi-sub">비례보상·일당 쏠림</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">3. 핵심 보장 공백 히트맵 (권장 기준 조정 가능)</h2>
+                <div class="card-subtitle">우측 기준금액(만원)을 고객 연령·소득에 맞게 변경하면 점수와 전략이 재계산됩니다.</div>
+              </div>
+              <button type="button" class="btn btn-sm no-print" id="btnResetBenchmarks">기준값 초기화</button>
+            </div>
+            <div class="card-body">
+              <div class="gap-list" id="gapHeatmap"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">4. 약관 범위 주의보 & 중복/과다 점검</h2>
+                <div class="card-subtitle">뇌출혈·급성심근경색 협소 담보, 유사암 비율, 구실손 갱신 위험, 중복 담보 자동 탐지</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="alert-list" id="alertsList"></div>
+            </div>
+          </section>
+
+          <section class="card print-rider-table-wrap">
+            <div class="card-header"><h2 class="card-title">참고. 입력된 가입 특약 요약</h2></div>
+            <div class="card-body" style="padding:8px 12px;">
+              <table class="data-table" style="min-width:0; font-size:10.5px;">
+                <thead><tr><th>보장 항목</th><th>상품</th><th style="text-align:right;">금액(만원)</th><th>갱신</th><th>메모</th></tr></thead>
+                <tbody id="printRiderTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">5. 판매전략 & 상담 화법 자동 생성</h2>
+            <div class="card-subtitle">현재 진단 결과에 맞춰 우선 제안 Top 3와 부담 없는 설명 화법을 생성합니다.</div>
+          </div>
+          <button type="button" class="btn btn-sm no-print" id="btnCopyAllScripts">전체 화법 복사</button>
+        </div>
+        <div class="card-body">
+          <div class="strategy-grid" id="strategyActionsGrid"></div>
+          <div class="script-grid" id="scriptsGrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      본 도구는 보험설계사 내부 분석 및 상담 준비 보조용이며, 실제 보험금 지급 여부는 가입 상품의 약관·면책/감액기간 및 개별 심사 결과에 따릅니다.
+    </footer>
+  </div>
+
+  <!-- Sync Settings Modal (GitHub Actions workflow_dispatch / Backend Webhook) -->
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="syncModalTitle" style="margin:0; font-size:15px; font-weight:800; color:#111f38;">원격 공시 동기화(크롤러 트리거) 설정</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseSyncModal">닫기</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:12.5px; color:#475569;">
+          GitHub Pages 등에 호스팅할 경우 <strong>매일 오전 06:00 KST (UTC 21:00)</strong>에 <code>daily_crawl.yml</code>이 자동으로 <code>disclosures.json</code>을 갱신합니다. 수동으로 즉시 재수집하려면 백엔드 웹훅 URL을 등록하거나 로컬 파일을 업로드하세요.
+        </p>
+        <div class="field">
+          <label for="webhookUrlInput">수동 크롤링 트리거 Webhook / API URL (선택 사항)</label>
+          <input type="url" id="webhookUrlInput" class="input" placeholder="https://your-relay.example.com/trigger-crawl" />
+        </div>
+        <div class="field">
+          <label for="githubRepoInput">GitHub 저장소 (참고용, 예: username/insurance-hub)</label>
+          <input type="text" id="githubRepoInput" class="input" placeholder="username/insurance-hub" />
+        </div>
+        <div style="font-size:11.5px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px 10px;">
+          보안 주의: GitHub Personal Access Token(PAT)은 브라우저에 절대 입력하거나 저장하지 마세요.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" id="btnClearSyncSettings">초기화</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveSyncSettings">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+         1. EMBEDDED BASELINE DISCLOSURES DATA (matches disclosures.json)
+         ---------------------------------------------------------------------- */
+      const EMBEDDED_DISCLOSURES = {
+        meta: {
+          schemaVersion: "1.0.0",
+          lastUpdated: "2026-12-23T22:05:00+09:00",
+          schedule: "매일 오전 06:00 KST (UTC 21:00, GitHub Actions cron)",
+          mode: "hybrid_verified_and_modeled",
+          disclaimer: "손해보험협회·생명보험협회 공식 공시실은 직접 자동 수집(브라우징)이 차단되어, 공개 검색으로 확인된 실손의료비 상품명·예시보험료와 예시 모델링 데이터를 구분 표기합니다. 실제 가입설계서 및 약관 기준을 반드시 확인하세요.",
+          totalCount: 18
+        },
+        products: [
+          { id: "knia-meritz-silson-2605", association: "손해보험", insurer: "메리츠화재", productName: "(무) 메리츠 실손의료비보험2605", category: "실손", renewalType: "갱신형", basePremium: 14156, premiumBasis: "남성 예시 (공개 비교 확인)", keyHighlight: "4세대 실손 기준 급여/비급여 분리, 1년 갱신·5년 재가입", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (자기부담률 급여 20%, 비급여 30%)", surgeryUnit: 0 } },
+          { id: "knia-meritz-silson-direct-2605", association: "손해보험", insurer: "메리츠화재", productName: "(무) 메리츠 다이렉트 실손의료비보험2605", category: "실손", renewalType: "갱신형", basePremium: 13513, premiumBasis: "남성 예시 (공개 비교 확인)", keyHighlight: "다이렉트(CM) 채널, 표준형 4세대 급여·비급여 특약 구조", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (CM 할인 반영 예시)", surgeryUnit: 0 } },
+          { id: "knia-hyundai-silson-2605", association: "손해보험", insurer: "현대해상", productName: "(무)현대해상실손의료비보장보험(갱신형)(Hi2605)", category: "실손", renewalType: "갱신형", basePremium: 13286, premiumBasis: "남성 예시 (공개 비교 확인)", keyHighlight: "입원·통원 의료비 실손 보상, 3대 비급여 특약 별도 구성", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (도수·증식·비급여주사 특약 별도)", surgeryUnit: 0 } },
+          { id: "knia-db-silson-2605", association: "손해보험", insurer: "DB손해보험", productName: "(무)실손의료비보험2605(1종)", category: "실손", renewalType: "갱신형", basePremium: 14845, premiumBasis: "남성 예시 (공개 비교 확인)", keyHighlight: "플랜 2종 운영, 비급여 이용량 연동 보험료 차등제", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (비급여 할인·할증 5단계 적용)", surgeryUnit: 0 } },
+          { id: "knia-nh-silson-2605", association: "손해보험", insurer: "NH농협손해보험", productName: "(무) 헤아림실손의료비보험2605", category: "실손", renewalType: "갱신형", basePremium: 11636, premiumBasis: "남성 예시 (공개 비교 확인)", keyHighlight: "합리적 예시 보험료, 급여/비급여 표준 자기부담금 체계", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (입원·통원 한도 약관 참조)", surgeryUnit: 0 } },
+          { id: "knia-lotte-silson-2605", association: "손해보험", insurer: "롯데손해보험", productName: "(무) let:care 실손의료보험Ⅴ(2605)", category: "실손", renewalType: "갱신형", basePremium: 21437, premiumBasis: "여성 예시 (공개 비교 확인)", keyHighlight: "여성 예시 공개 기준, 유병력자/노후 실손 라인업 병행 운영", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 80% / 비급여 70% 보상 (여성 연령별 예시 기준)", surgeryUnit: 0 } },
+          { id: "klia-dongyang-silson", association: "생명보험", insurer: "동양생명", productName: "(무)우리WON하는급여실손의료비보장보험(갱신형)", category: "실손", renewalType: "갱신형", basePremium: 12500, premiumBasis: "예시 추정치 (공개 판매중 확인)", keyHighlight: "생명보험사 급여 중심 실손의료비 갱신형 상품", dataOrigin: "public_listed", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: true, silsonNote: "급여 의료비 중심 실손 보상 (비급여 특약 여부 확인 필요)", surgeryUnit: 0 } },
+          { id: "knia-samsung-cancer-mod", association: "손해보험", insurer: "삼성화재", productName: "[예시 모델] 삼성화재 무배당 종합암보험 (비갱신형)", category: "암", renewalType: "비갱신", basePremium: 60000, premiumBasis: "예시 모델링 기준 (월 6만원)", keyHighlight: "일반암 + 유사암 20% + 표적항암 중심 구성 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 5000, cancerSimilar: 1000, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 100 } },
+          { id: "knia-kb-brainheart-mod", association: "손해보험", insurer: "KB손해보험", productName: "[예시 모델] KB손해보험 2대질환 집중 종합보험", category: "뇌·심", renewalType: "비갱신", basePremium: 55000, premiumBasis: "예시 모델링 기준 (월 5.5만원)", keyHighlight: "뇌혈관질환(I60~I69) · 허혈성심장질환(I20~I25) 광범위 특약", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 1000, cancerSimilar: 200, brainHemorrhage: 3000, brainStroke: 3000, brainCvd: 3000, heartAmi: 3000, heartIhd: 3000, silson: false, silsonNote: "", surgeryUnit: 120 } },
+          { id: "knia-hanwha-total-mod", association: "손해보험", insurer: "한화손해보험", productName: "[예시 모델] 한화손해보험 3대진단 통합건강보험", category: "종합", renewalType: "비갱신", basePremium: 85000, premiumBasis: "예시 모델링 기준 (월 8.5만원)", keyHighlight: "암·뇌혈관·허혈성심장 + 질병·상해 수술비 패키지", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 4000, cancerSimilar: 800, brainHemorrhage: 2000, brainStroke: 2000, brainCvd: 2000, heartAmi: 2000, heartIhd: 2000, silson: false, silsonNote: "", surgeryUnit: 100 } },
+          { id: "knia-heungkuk-total-mod", association: "손해보험", insurer: "흥국화재", productName: "[예시 모델] 흥국화재 실속 건강종합보험 (갱신형)", category: "종합", renewalType: "갱신형", basePremium: 42000, premiumBasis: "예시 모델링 기준 (월 4.2만원)", keyHighlight: "초기 보험료 절감형, 갱신 시점 보험료 인상 리스크 유의", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 3500, cancerSimilar: 700, brainHemorrhage: 1500, brainStroke: 1500, brainCvd: 1500, heartAmi: 1500, heartIhd: 1500, silson: false, silsonNote: "", surgeryUnit: 80 } },
+          { id: "knia-db-care-mod", association: "손해보험", insurer: "DB손해보험", productName: "[예시 모델] DB손해보험 치매·간병 안심보험", category: "간병", renewalType: "비갱신", basePremium: 65000, premiumBasis: "예시 모델링 기준 (월 6.5만원)", keyHighlight: "장기요양등급 진단비 및 간병인 사용일당 중심 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 1000, brainStroke: 1000, brainCvd: 500, heartAmi: 0, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 50 } },
+          { id: "klia-samsung-whole-mod", association: "생명보험", insurer: "삼성생명", productName: "[예시 모델] 삼성생명 무배당 종신보험 (사망+특약)", category: "종신", renewalType: "비갱신", basePremium: 140000, premiumBasis: "예시 모델링 기준 (월 14만원)", keyHighlight: "사망보장 주계약 중심 + 뇌출혈/급성심근경색 협소 특약 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 2000, cancerSimilar: 200, brainHemorrhage: 2000, brainStroke: 0, brainCvd: 0, heartAmi: 2000, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 50 } },
+          { id: "klia-hanwha-cancer-mod", association: "생명보험", insurer: "한화생명", productName: "[예시 모델] 한화생명 시그니처 암보험 (갱신형)", category: "암", renewalType: "갱신형", basePremium: 48000, premiumBasis: "예시 모델링 기준 (월 4.8만원)", keyHighlight: "초기 가성비 암 진단비 중심, 유사암 20% 이내 한도 유의", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 5000, cancerSimilar: 500, brainHemorrhage: 0, brainStroke: 0, brainCvd: 0, heartAmi: 0, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 60 } },
+          { id: "klia-kyobo-whole-mod", association: "생명보험", insurer: "교보생명", productName: "[예시 모델] 교보생명 실속 종신건강보험", category: "종신", renewalType: "비갱신", basePremium: 125000, premiumBasis: "예시 모델링 기준 (월 12.5만원)", keyHighlight: "사망보장 기본 + 뇌졸중·급성심근경색 특약 혼합 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 2000, cancerSimilar: 300, brainHemorrhage: 2000, brainStroke: 2000, brainCvd: 0, heartAmi: 2000, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 70 } },
+          { id: "klia-shinhan-total-mod", association: "생명보험", insurer: "신한라이프", productName: "[예시 모델] 신한라이프 통합건강보험 (3대+수술)", category: "종합", renewalType: "비갱신", basePremium: 78000, premiumBasis: "예시 모델링 기준 (월 7.8만원)", keyHighlight: "일반암·유사암·뇌혈관·허혈성심장 균형형 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 4000, cancerSimilar: 800, brainHemorrhage: 2000, brainStroke: 2000, brainCvd: 2000, heartAmi: 2000, heartIhd: 2000, silson: false, silsonNote: "", surgeryUnit: 90 } },
+          { id: "klia-mirae-care-mod", association: "생명보험", insurer: "미래에셋생명", productName: "[예시 모델] 미래에셋생명 치매간병보험", category: "간병", renewalType: "비갱신", basePremium: 58000, premiumBasis: "예시 모델링 기준 (월 5.8만원)", keyHighlight: "경증·중증 치매 진단 및 재가·시설급여 지원 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 1000, brainStroke: 1000, brainCvd: 1000, heartAmi: 0, heartIhd: 0, silson: false, silsonNote: "", surgeryUnit: 40 } },
+          { id: "klia-aia-brainheart-mod", association: "생명보험", insurer: "AIA생명", productName: "[예시 모델] AIA생명 무배당 꼭필요한 뇌·심장보험", category: "뇌·심", renewalType: "갱신형", basePremium: 39000, premiumBasis: "예시 모델링 기준 (월 3.9만원)", keyHighlight: "뇌혈관·허혈성심장질환 진단 특약 집중 구성 예시", dataOrigin: "modeled_example", simProfile: { cancerGeneral: 0, cancerSimilar: 0, brainHemorrhage: 2500, brainStroke: 2500, brainCvd: 2500, heartAmi: 2500, heartIhd: 2500, silson: false, silsonNote: "", surgeryUnit: 60 } }
+        ]
+      };
+
+      const STORAGE_KEY = "kr_insurance_analyzer_cases_v2";
+      const DISCLOSURE_CACHE_KEY = "kr_insurance_disclosures_cache_v1";
+      const SYNC_SETTINGS_KEY = "kr_insurance_sync_settings_v1";
+
+      const CATEGORIES = {
+        cancer_general:   { label: "일반암 진단비" },
+        cancer_similar:   { label: "유사암/소액암" },
+        cancer_targeted:  { label: "표적항암치료" },
+        brain_hemorrhage: { label: "뇌출혈 (협소)" },
+        brain_stroke:     { label: "뇌졸중 (중간)" },
+        brain_cvd:        { label: "뇌혈관질환 (전체)" },
+        heart_ami:        { label: "급성심근경색 (협소)" },
+        heart_ihd:        { label: "허혈성심장질환 (전체)" },
+        silson_1:         { label: "실손의료비 1세대 (구실손)", gen: 1 },
+        silson_2:         { label: "실손의료비 2세대 (표준화)", gen: 2 },
+        silson_3:         { label: "실손의료비 3세대 (착한실손)", gen: 3 },
+        silson_4:         { label: "실손의료비 4세대 (현행)", gen: 4 },
+        surgery:          { label: "수술비" },
+        hospital_daily:   { label: "입원일당" },
+        death:            { label: "사망보험금" },
+        disability:       { label: "후유장해 (3% 이상)" },
+        liability:        { label: "일상생활배상책임" },
+        driver:           { label: "운전자보험" },
+        dementia:         { label: "치매·간병" }
+      };
+
+      const DEFAULT_BENCHMARKS = {
+        cancer_general: 5000, cancer_similar: 1000, brain_wide: 2000,
+        heart_wide: 2000, cancer_targeted: 5000, surgery: 100, dementia: 3000, disability: 5000
+      };
+
+      const PRESETS = {
+        office30: {
+          alias: "샘플 A (30대 직장인)",
+          riders: [
+            { id: "r1", category: "silson_2", policyName: "S화재 실손", amount: 5000, renewal: "갱신형", note: "2014년 가입 2세대 표준화" },
+            { id: "r2", category: "cancer_general", policyName: "L생명 암보험", amount: 3000, renewal: "갱신형", note: "10년 갱신형, 보험료 인상 주의" },
+            { id: "r3", category: "cancer_similar", policyName: "L생명 암보험", amount: 300, renewal: "갱신형", note: "갑상선·경계성종양 10%" },
+            { id: "r4", category: "brain_hemorrhage", policyName: "L생명 암보험", amount: 2000, renewal: "비갱신", note: "뇌경색 미보장 (약관 협소)" },
+            { id: "r5", category: "heart_ami", policyName: "L생명 암보험", amount: 2000, renewal: "비갱신", note: "협심증 미보장 (약관 협소)" },
+            { id: "r6", category: "liability", policyName: "S화재 실손", amount: 10000, renewal: "비갱신", note: "대인·대물 1억" }
+          ]
+        },
+        breadwinner40: {
+          alias: "샘플 B (40대 가장)",
+          riders: [
+            { id: "b1", category: "silson_1", policyName: "H손보 구실손", amount: 5000, renewal: "갱신형", note: "1세대 구실손, 갱신 인상폭 높음" },
+            { id: "b2", category: "death", policyName: "K생명 종신", amount: 30000, renewal: "비갱신", note: "주계약 사망보장 집중" },
+            { id: "b3", category: "hospital_daily", policyName: "K생명 종신", amount: 10, renewal: "비갱신", note: "입원일당 비중 과다" },
+            { id: "b4", category: "cancer_general", policyName: "M손보 통합", amount: 2000, renewal: "갱신형", note: "5년 갱신형" },
+            { id: "b5", category: "cancer_similar", policyName: "M손보 통합", amount: 200, renewal: "갱신형", note: "일반암 대비 10% 수준" },
+            { id: "b6", category: "driver", policyName: "D손보 운전자", amount: 20000, renewal: "비갱신", note: "교통사고처리지원금" },
+            { id: "b7", category: "driver", policyName: "M손보 운전자", amount: 10000, renewal: "갱신형", note: "중복 가입 의심" }
+          ]
+        },
+        couple50: {
+          alias: "샘플 C (50대 부부)",
+          riders: [
+            { id: "c1", category: "silson_2", policyName: "D손보 실손", amount: 5000, renewal: "갱신형", note: "15년 재가입형 여부 확인" },
+            { id: "c2", category: "cancer_general", policyName: "H생명 건강", amount: 3000, renewal: "갱신형", note: "은퇴 후 보험료 부담 우려" },
+            { id: "c3", category: "cancer_similar", policyName: "H생명 건강", amount: 300, renewal: "갱신형", note: "유사암 한도 부족" },
+            { id: "c4", category: "brain_stroke", policyName: "H생명 건강", amount: 1500, renewal: "갱신형", note: "기타 뇌혈관질환 미포함" },
+            { id: "c5", category: "heart_ihd", policyName: "S손보 건강", amount: 1000, renewal: "비갱신", note: "허혈성심장질환(권장 기준 미달)" },
+            { id: "c6", category: "surgery", policyName: "S손보 건강", amount: 50, renewal: "비갱신", note: "질병·상해 수술비" },
+            { id: "c7", category: "liability", policyName: "D손보 실손", amount: 10000, renewal: "비갱신", note: "일배책 1" },
+            { id: "c8", category: "liability", policyName: "S손보 건강", amount: 10000, renewal: "비갱신", note: "일배책 2 (중복 가능)" }
+          ]
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         2. STATE & SAFE STORAGE
+         ---------------------------------------------------------------------- */
+      const memoryCases = {};
+      let storageAvailable = true;
+
+      function detectStorage() {
+        try {
+          window.localStorage.setItem("__ins_t__", "1");
+          window.localStorage.removeItem("__ins_t__");
+          storageAvailable = true;
+        } catch (e) { storageAvailable = false; }
+        const badge = document.getElementById("storageModeBadge");
+        if (badge) {
+          badge.textContent = storageAvailable ? "브라우저 저장소" : "임시 메모리 모드";
+          badge.className = storageAvailable ? "tag tag-emerald" : "tag tag-amber";
+        }
+      }
+
+      function safeGetLS(key) {
+        if (!storageAvailable) return null;
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSetLS(key, val) {
+        if (!storageAvailable) return false;
+        try { window.localStorage.setItem(key, val); return true; } catch (e) { return false; }
+      }
+      function safeRemoveLS(key) {
+        if (!storageAvailable) return;
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      }
+
+      let disclosureData = EMBEDDED_DISCLOSURES;
+      let disclosureSourceLabel = "내장 기준 데이터";
+      let selectedProductId = "knia-hanwha-total-mod"; // Opens rich simulation right away
+      let simPremiumMan = 8.5;
+
+      let state = {
+        activePreset: "office30",
+        alias: PRESETS.office30.alias,
+        riders: PRESETS.office30.riders.map(r => ({ ...r })),
+        benchmarks: { ...DEFAULT_BENCHMARKS }
+      };
+
+      let uidCounter = 100;
+      const nextId = () => "r_" + Date.now().toString(36) + "_" + (++uidCounter);
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function formatMan(num) {
+        const n = Math.round(Number(num) || 0);
+        if (n >= 10000) {
+          const uk = Math.floor(n / 10000), rest = n % 10000;
+          return rest > 0 ? `${uk}억 ${rest.toLocaleString("ko-KR")}만` : `${uk}억`;
+        }
+        return `${n.toLocaleString("ko-KR")}만`;
+      }
+
+      function formatWon(num) {
+        return `${Math.round(Number(num) || 0).toLocaleString("ko-KR")}원`;
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+
+      function showToast(msg) {
+        const c = document.getElementById("toastContainer");
+        if (!c) return;
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        c.appendChild(el);
+        requestAnimationFrame(() => el.classList.add("show"));
+        setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 220); }, 2500);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg || "복사 완료"), () => fallbackCopy(text, successMsg));
+        } else { fallbackCopy(text, successMsg); }
+      }
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast(successMsg || "복사 완료"); }
+        catch (e) { showToast("복사에 실패했습니다."); }
+        ta.remove();
+      }
+
+      /* ----------------------------------------------------------------------
+         3. DISCLOSURE SEARCH, SYNC & KCD SIMULATOR
+         ---------------------------------------------------------------------- */
+      function normalizeDisclosurePayload(raw) {
+        if (!raw || !Array.isArray(raw.products)) return null;
+        return {
+          meta: raw.meta || { lastUpdated: new Date().toISOString(), totalCount: raw.products.length },
+          products: raw.products.filter(p => p && p.insurer && p.productName)
+        };
+      }
+
+      function loadCachedDisclosures() {
+        const cached = safeGetLS(DISCLOSURE_CACHE_KEY);
+        if (!cached) return;
+        try {
+          const norm = normalizeDisclosurePayload(JSON.parse(cached));
+          if (norm && norm.products.length > 0) {
+            disclosureData = norm;
+            disclosureSourceLabel = "브라우저 캐시";
+          }
+        } catch (e) {}
+      }
+
+      async function syncDisclosures(manualTrigger) {
+        // 1) Try remote webhook if configured & manually triggered
+        let settings = {};
+        try { settings = JSON.parse(safeGetLS(SYNC_SETTINGS_KEY) || "{}"); } catch (e) {}
+        if (manualTrigger && settings.webhookUrl && /^https:\/\//i.test(settings.webhookUrl)) {
+          try {
+            showToast("설정된 원격 크롤러 웹훅을 호출하는 중...");
+            const wr = await fetch(settings.webhookUrl, { method: "POST" });
+            if (wr.ok) showToast("원격 수집 요청 완료. 최신 JSON을 확인합니다.");
+          } catch (e) {
+            showToast("원격 웹훅 호출에 실패했습니다. 로컬 disclosures.json 로드를 시도합니다.");
+          }
+        }
+
+        // 2) Try live fetch('./disclosures.json') when hosted on HTTP(S)
+        if (/^https?:$/i.test(getSafeProtocol())) {
+          try {
+            const resp = await fetch("./disclosures.json?t=" + Date.now(), { cache: "no-store" });
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            const data = normalizeDisclosurePayload(await resp.json());
+            if (!data || data.products.length === 0) throw new Error("empty");
+            disclosureData = data;
+            disclosureSourceLabel = "실시간 disclosures.json";
+            safeSetLS(DISCLOSURE_CACHE_KEY, JSON.stringify(data));
+            ensureSelectedProduct();
+            renderDisclosureView();
+            if (manualTrigger) showToast(`disclosures.json 동기화 완료 (${data.products.length}건)`);
+            return;
+          } catch (err) {
+            if (manualTrigger) {
+              showToast("같은 경로의 disclosures.json을 찾을 수 없습니다. 파일 가져오기를 이용하세요.");
+            }
+          }
+        } else if (manualTrigger) {
+          showToast("로컬 파일(file://) 환경에서는 'disclosures.json 가져오기' 버튼으로 최신 파일을 반영하세요.");
+        }
+        renderDisclosureView();
+      }
+
+      function ensureSelectedProduct() {
+        const list = disclosureData.products || [];
+        if (!list.find(p => p.id === selectedProductId) && list.length > 0) {
+          selectedProductId = list[0].id;
+          simPremiumMan = Math.max(1, Math.min(30, Number(((list[0].basePremium || 50000) / 10000).toFixed(1))));
+        }
+      }
+
+      function getFilteredProducts() {
+        const q = (document.getElementById("searchQueryInput").value || "").trim().toLowerCase();
+        const assoc = document.getElementById("filterAssociation").value;
+        const cat = document.getElementById("filterCategory").value;
+        const sortBy = document.getElementById("sortProducts").value;
+
+        let list = (disclosureData.products || []).filter(p => {
+          if (assoc !== "ALL" && p.association !== assoc) return false;
+          if (cat !== "ALL" && p.category !== cat) return false;
+          if (q) {
+            const hay = `${p.insurer} ${p.productName} ${p.category} ${p.keyHighlight || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (sortBy === "insurer") return a.insurer.localeCompare(b.insurer, "ko");
+          if (sortBy === "premium_asc") return (a.basePremium || 0) - (b.basePremium || 0);
+          if (sortBy === "premium_desc") return (b.basePremium || 0) - (a.basePremium || 0);
+          // Default: public_listed first
+          const oa = a.dataOrigin === "public_listed" ? 0 : 1;
+          const ob = b.dataOrigin === "public_listed" ? 0 : 1;
+          return oa - ob || a.insurer.localeCompare(b.insurer, "ko");
+        });
+        return list;
+      }
+
+      function renderDisclosureView() {
+        // Sync metadata
+        document.getElementById("syncLastUpdated").textContent = formatDateTime(disclosureData.meta && disclosureData.meta.lastUpdated);
+        document.getElementById("syncSourceBadge").textContent = disclosureSourceLabel;
+        if (disclosureData.meta && disclosureData.meta.disclaimer) {
+          document.getElementById("disclosureDisclaimer").innerHTML =
+            `<strong>데이터 출처 안내:</strong> ${escapeHtml(disclosureData.meta.disclaimer)}`;
+        }
+
+        const list = getFilteredProducts();
+        document.getElementById("disclosureCountBadge").textContent = `${list.length}개 상품`;
+
+        const grid = document.getElementById("productGrid");
+        const empty = document.getElementById("productEmptyState");
+        if (list.length === 0) {
+          grid.innerHTML = "";
+          empty.style.display = "block";
+        } else {
+          empty.style.display = "none";
+          grid.innerHTML = list.map(p => {
+            const isSel = p.id === selectedProductId;
+            const originBadge = p.dataOrigin === "public_listed"
+              ? `<span class="tag tag-emerald">공개 확인</span>`
+              : `<span class="tag tag-amber">예시 모델</span>`;
+            const renewalBadge = p.renewalType === "갱신형"
+              ? `<span class="tag tag-rose">갱신형</span>`
+              : `<span class="tag tag-indigo">비갱신</span>`;
+            return `
+              <article class="product-card${isSel ? " selected" : ""}">
+                <div class="product-top-row">
+                  <span class="product-insurer">${escapeHtml(p.insurer)}</span>
+                  <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                    <span class="tag tag-navy">${escapeHtml(p.association)}</span>
+                    <span class="tag tag-slate">${escapeHtml(p.category)}</span>
+                    ${renewalBadge}
+                    ${originBadge}
+                  </div>
+                </div>
+                <h3 class="product-name">${escapeHtml(p.productName)}</h3>
+                <p class="product-highlight">${escapeHtml(p.keyHighlight || "")}</p>
+                <div class="product-bottom">
+                  <div>
+                    <div class="product-price">${p.basePremium > 0 ? "월 " + formatWon(p.basePremium) : "공시실 확인"}</div>
+                    <div class="product-price-sub">${escapeHtml(p.premiumBasis || "")}</div>
+                  </div>
+                  <button type="button" class="btn btn-indigo btn-sm" data-sim-id="${escapeHtml(p.id)}">이 상품 시뮬레이션</button>
+                </div>
+              </article>`;
+          }).join("");
+        }
+
+        renderKcdSimulator();
+      }
+
+      function renderKcdSimulator() {
+        const prod = (disclosureData.products || []).find(p => p.id === selectedProductId) || (disclosureData.products || [])[0];
+        if (!prod) return;
+
+        const baseMan = Math.max(1, (prod.basePremium || 50000) / 10000);
+        const scale = simPremiumMan / baseMan;
+        const sp = prod.simProfile || {};
+
+        document.getElementById("simAssociationBadge").textContent = prod.association;
+        document.getElementById("simCategoryBadge").textContent = `${prod.category} · ${prod.renewalType}`;
+        document.getElementById("simOriginBadge").textContent = prod.dataOrigin === "public_listed" ? "공개 확인" : "예시 모델";
+        document.getElementById("simProductTitle").textContent = `${prod.insurer} — ${prod.productName}`;
+        document.getElementById("simProductSub").textContent = prod.keyHighlight || "";
+        document.getElementById("simPremiumSlider").value = String(simPremiumMan);
+        document.getElementById("simPremiumInput").value = String(simPremiumMan);
+        document.getElementById("simScaleBadge").textContent = sp.silson
+          ? "실손형 (실비 보상)"
+          : `기준 대비 ${scale.toFixed(2)}배`;
+
+        const scaled = (val) => val > 0 ? Math.round((val * scale) / 10) * 10 : 0;
+
+        const cGen = scaled(sp.cancerGeneral || 0);
+        const cSim = scaled(sp.cancerSimilar || 0);
+        const bHem = scaled(sp.brainHemorrhage || 0);
+        const bStr = scaled(sp.brainStroke || 0);
+        const bCvd = scaled(sp.brainCvd || 0);
+        const hAmi = scaled(sp.heartAmi || 0);
+        const hIhd = scaled(sp.heartIhd || 0);
+        const surg = scaled(sp.surgeryUnit || 0);
+
+        const covCell = (ok, label) => ok
+          ? `<span class="tag tag-emerald">${label || "보장"}</span>`
+          : `<span class="tag tag-slate">미포함</span>`;
+        const amtCell = (val, custom) => custom
+          ? `<td class="payout-val">${escapeHtml(custom)}</td>`
+          : val > 0
+            ? `<td class="payout-val">${formatMan(val)}원</td>`
+            : `<td class="payout-zero">-</td>`;
+
+        const rows = [
+          { group: "암 질환 (진단비)" },
+          { name: "일반암", kcd: "C00~C97 (유사암 제외)", ok: cGen > 0, val: cGen, note: "면책기간(통상 90일) 및 1년 이내 감액(50%) 조건 확인 필수" },
+          { name: "유사암 / 소액암", kcd: "C73, C44, D00~D09, D37~D48", ok: cSim > 0, val: cSim, note: "갑상선암(C73)·기타피부암(C44)·제자리암·경계성종양은 일반암 대비 10~20% 한도 유의" },
+
+          { group: "뇌질환 (약관 범위 비교: 협소 → 전체)" },
+          { name: "뇌출혈 (협소)", kcd: "I60~I62", ok: bHem > 0, val: bHem, note: "혈관이 터지는 출혈성만 보장 — 뇌경색(I63) 미보장 주의" },
+          { name: "뇌졸중 (중간)", kcd: "I60~I63, I65~I66", ok: bStr > 0, val: bStr, note: "뇌출혈+뇌경색 포함, 기타 뇌혈관 협착·동맥류(I67~I69) 제외" },
+          { name: "뇌혈관질환 전체 (광범위)", kcd: "I60~I69", ok: bCvd > 0, val: bCvd, note: "가장 넓은 뇌질환 범위. 미포함 시 보완 1순위 권장" },
+
+          { group: "심장질환 (약관 범위 비교: 협소 → 전체)" },
+          { name: "급성심근경색 (협소)", kcd: "I21~I22", ok: hAmi > 0, val: hAmi, note: "응급 심근경색 위주 — 협심증(I20) 진단비 지급 제외 주의" },
+          { name: "허혈성심장질환 전체 (광범위)", kcd: "I20~I25", ok: hIhd > 0, val: hIhd, note: "협심증(I20) 포함 가장 넓은 심장 진단 범위" },
+
+          { group: "실손의료비 (입원·통원)" },
+          {
+            name: "실손의료비 (급여 / 비급여)",
+            kcd: "질병·상해 전반",
+            ok: Boolean(sp.silson),
+            custom: sp.silson ? "실비 비례 보상" : "",
+            note: sp.silson
+              ? (sp.silsonNote || "4세대 기준 급여 20%·비급여 30% 자기부담률 적용")
+              : "정액 진단비 중심 상품. 별도 실손의료비 가입 여부 확인 필요"
+          },
+
+          { group: "다빈도 수술·입원 참고" },
+          { name: "급성 충수염 (맹장) 수술", kcd: "K35", ok: surg > 0 || sp.silson, val: surg > 0 ? Math.max(10, Math.round(surg * 0.6)) : 0, custom: surg === 0 && sp.silson ? "실비 보상" : "", note: "질병수술비(종수술비 1~2종 등) 또는 실손의료비로 보장" },
+          { name: "백내장 수술", kcd: "H25", ok: surg > 0 || sp.silson, val: surg > 0 ? Math.max(10, Math.round(surg * 0.5)) : 0, custom: surg === 0 && sp.silson ? "급여 중심 실비" : "", note: "다초점렌즈 등 비급여 항목은 입원 적정성 심사 기준 강화 유의" },
+          { name: "추간판장애 (디스크)", kcd: "M51", ok: surg > 0 || sp.silson, val: surg > 0 ? Math.max(20, surg) : 0, custom: surg === 0 && sp.silson ? "실비/특약 확인" : "", note: "비수술 도수·증식치료는 4세대 실손 별도 특약 한도 확인 필수" }
+        ];
+
+        document.getElementById("kcdTableBody").innerHTML = rows.map(r => {
+          if (r.group) {
+            return `<tr class="group-row"><td colspan="5">${escapeHtml(r.group)}</td></tr>`;
+          }
+          return `
+            <tr>
+              <td style="font-weight:700; color:#111f38;">${escapeHtml(r.name)}</td>
+              <td><span class="kcd-code">${escapeHtml(r.kcd)}</span></td>
+              <td>${covCell(r.ok, r.ok ? "보장" : "미포함")}</td>
+              ${amtCell(r.val || 0, r.custom)}
+              <td style="font-size:12px; color:#475569;">${escapeHtml(r.note)}</td>
+            </tr>`;
+        }).join("");
+      }
+
+      function sendSimulatedProductToAnalyzer() {
+        const prod = (disclosureData.products || []).find(p => p.id === selectedProductId);
+        if (!prod) return;
+        const baseMan = Math.max(1, (prod.basePremium || 50000) / 10000);
+        const scale = simPremiumMan / baseMan;
+        const sp = prod.simProfile || {};
+        const scaled = (v) => v > 0 ? Math.round((v * scale) / 10) * 10 : 0;
+        const added = [];
+        const push = (category, amt, note) => {
+          if (amt > 0) added.push({ id: nextId(), category, policyName: prod.insurer, amount: amt, renewal: prod.renewalType, note });
+        };
+
+        if (sp.silson) push("silson_4", 5000, prod.productName);
+        push("cancer_general", scaled(sp.cancerGeneral || 0), "시뮬레이터 반영");
+        push("cancer_similar", scaled(sp.cancerSimilar || 0), "시뮬레이터 반영");
+        if (sp.brainCvd > 0) push("brain_cvd", scaled(sp.brainCvd), "시뮬레이터 반영");
+        else if (sp.brainStroke > 0) push("brain_stroke", scaled(sp.brainStroke), "시뮬레이터 반영");
+        else if (sp.brainHemorrhage > 0) push("brain_hemorrhage", scaled(sp.brainHemorrhage), "시뮬레이터 반영");
+        if (sp.heartIhd > 0) push("heart_ihd", scaled(sp.heartIhd), "시뮬레이터 반영");
+        else if (sp.heartAmi > 0) push("heart_ami", scaled(sp.heartAmi), "시뮬레이터 반영");
+        push("surgery", scaled(sp.surgeryUnit || 0), "시뮬레이터 반영");
+
+        if (added.length === 0) {
+          showToast("추가할 보장 항목이 없습니다.");
+          return;
+        }
+        state.riders = state.riders.concat(added);
+        switchMainView("analyzer");
+        renderAnalyzerAll();
+        showToast(`${prod.insurer} 시뮬레이션 특약 ${added.length}건을 고객 분석기에 추가했습니다.`);
+      }
+
+      /* ----------------------------------------------------------------------
+         4. EXISTING ANALYZER LOGIC (TAB 2)
+         ---------------------------------------------------------------------- */
+      function readSavedCases() {
+        if (!storageAvailable) return { ...memoryCases };
+        try { const p = JSON.parse(safeGetLS(STORAGE_KEY) || "{}"); return p && typeof p === "object" ? p : {}; }
+        catch (e) { return { ...memoryCases }; }
+      }
+      function writeSavedCases(map) {
+        if (!storageAvailable) {
+          Object.keys(memoryCases).forEach(k => delete memoryCases[k]);
+          Object.assign(memoryCases, map);
+          return;
+        }
+        if (!safeSetLS(STORAGE_KEY, JSON.stringify(map))) Object.assign(memoryCases, map);
+      }
+
+      function extractAmountMan(chunk, fallback) {
+        let total = 0, matched = false;
+        const ukMatch = chunk.match(/(\d+(?:\.\d+)?)\s*억/);
+        if (ukMatch) { total += Math.round(parseFloat(ukMatch[1]) * 10000); matched = true; }
+        const cheonMatch = chunk.match(/(\d+(?:\.\d+)?)\s*천\s*만?/);
+        if (cheonMatch) { total += Math.round(parseFloat(cheonMatch[1]) * 1000); matched = true; }
+        const manMatch = chunk.match(/(\d+(?:,\d{3})*(?:\.\d+)?)\s*만/);
+        if (manMatch && !cheonMatch && !ukMatch) { total += Math.round(parseFloat(manMatch[1].replace(/,/g, ""))); matched = true; }
+        else if (manMatch && ukMatch) {
+          const afterUk = chunk.slice(chunk.indexOf("억") + 1);
+          const m2 = afterUk.match(/(\d+(?:,\d{3})*(?:\.\d+)?)\s*만/);
+          if (m2) total += Math.round(parseFloat(m2[1].replace(/,/g, "")));
+        }
+        if (!matched) {
+          const numMatch = chunk.match(/(\d+(?:,\d{3})*)/);
+          if (numMatch) { const v = parseInt(numMatch[1].replace(/,/g, ""), 10); if (!isNaN(v) && v >= 5) return v; }
+          return fallback;
+        }
+        return total;
+      }
+
+      function parseTermsText(raw) {
+        const segs = (raw || "").split(/[,/\n;]+/).map(s => s.trim()).filter(Boolean);
+        const rules = [
+          { re: /표적\s*항암/, cat: "cancer_targeted", defAmt: 5000 },
+          { re: /유사\s*암|소액\s*암|갑상선|경계성\s*종양/, cat: "cancer_similar", defAmt: 400 },
+          { re: /일반\s*암|암\s*진단/, cat: "cancer_general", defAmt: 2000 },
+          { re: /뇌\s*혈관/, cat: "brain_cvd", defAmt: 1000 },
+          { re: /뇌\s*졸중/, cat: "brain_stroke", defAmt: 1000 },
+          { re: /뇌\s*출혈/, cat: "brain_hemorrhage", defAmt: 1000 },
+          { re: /허혈성\s*심장|허혈\s*심장/, cat: "heart_ihd", defAmt: 1000 },
+          { re: /급성\s*심근\s*경색|심근\s*경색/, cat: "heart_ami", defAmt: 1000 },
+          { re: /실손.*1\s*세대|1\s*세대.*실손|구\s*실손/, cat: "silson_1", defAmt: 5000, defRenewal: "갱신형" },
+          { re: /실손.*2\s*세대|2\s*세대.*실손|표준화.*실손/, cat: "silson_2", defAmt: 5000, defRenewal: "갱신형" },
+          { re: /실손.*3\s*세대|3\s*세대.*실손|착한\s*실손/, cat: "silson_3", defAmt: 5000, defRenewal: "갱신형" },
+          { re: /실손.*4\s*세대|4\s*세대.*실손|실손/, cat: "silson_4", defAmt: 5000, defRenewal: "갱신형" },
+          { re: /일상\s*생활\s*배상|일배책|가족\s*일상/, cat: "liability", defAmt: 10000 },
+          { re: /운전자|형사\s*합의|교통\s*사고\s*처리/, cat: "driver", defAmt: 20000 },
+          { re: /치매|간병|재가\s*급여|장기\s*요양/, cat: "dementia", defAmt: 2000 },
+          { re: /후유\s*장해|3%/, cat: "disability", defAmt: 3000 },
+          { re: /입원\s*일당|입원비/, cat: "hospital_daily", defAmt: 5 },
+          { re: /수술비|종\s*수술/, cat: "surgery", defAmt: 50 },
+          { re: /사망|종신/, cat: "death", defAmt: 10000 }
+        ];
+        const out = [];
+        for (const seg of segs) {
+          const rule = rules.find(r => r.re.test(seg));
+          if (!rule) continue;
+          const renewal = /비\s*갱신/.test(seg) ? "비갱신" : (/갱신/.test(seg) ? "갱신형" : (rule.defRenewal || "비갱신"));
+          const amount = rule.cat.startsWith("silson_") ? rule.defAmt : extractAmountMan(seg, rule.defAmt);
+          out.push({ id: nextId(), category: rule.cat, policyName: "텍스트 파싱", amount, renewal, note: seg.length > 42 ? seg.slice(0, 42) + "…" : seg });
+        }
+        return out;
+      }
+
+      function analyze(riders, benchmarks) {
+        const t = { cancer_general: 0, cancer_similar: 0, cancer_targeted: 0, brain_hemorrhage: 0, brain_stroke: 0, brain_cvd: 0, heart_ami: 0, heart_ihd: 0, surgery: 0, hospital_daily: 0, death: 0, disability: 0, liability_count: 0, driver_count: 0, dementia: 0, silson_gens: [] };
+        let renewalCount = 0, nonRenewalCount = 0, keyRenewalCount = 0;
+        const keyCats = new Set(["cancer_general", "cancer_similar", "brain_cvd", "brain_stroke", "brain_hemorrhage", "heart_ihd", "heart_ami", "dementia"]);
+        for (const r of riders) {
+          const amt = Math.max(0, Number(r.amount) || 0);
+          if (r.renewal === "갱신형") { renewalCount += 1; if (keyCats.has(r.category)) keyRenewalCount += 1; } else { nonRenewalCount += 1; }
+          if (r.category.startsWith("silson_")) {
+            const g = CATEGORIES[r.category].gen; if (g && !t.silson_gens.includes(g)) t.silson_gens.push(g);
+          } else if (r.category === "liability") t.liability_count += 1;
+          else if (r.category === "driver") t.driver_count += 1;
+          else if (t[r.category] !== undefined) t[r.category] += amt;
+        }
+        t.silson_gens.sort((a, b) => a - b);
+        const totalCount = riders.length;
+        const renewalRatio = totalCount > 0 ? Math.round((renewalCount / totalCount) * 100) : 0;
+        const brainAny = t.brain_cvd + t.brain_stroke + t.brain_hemorrhage;
+        const heartAny = t.heart_ihd + t.heart_ami;
+
+        const gapItems = [
+          { key: "cancer_general", label: "일반암 진단비", current: t.cancer_general, target: benchmarks.cancer_general, note: "치료비·소득공백 대비 핵심 1순위 담보" },
+          { key: "cancer_similar", label: "유사암 / 소액암", current: t.cancer_similar, target: benchmarks.cancer_similar, note: "일반암의 20% 이상 확보 권장" },
+          { key: "brain_wide", label: "뇌혈관질환 (전체 범위)", current: t.brain_cvd, target: benchmarks.brain_wide, note: brainAny > 0 && t.brain_cvd === 0 ? `현재 협소 범위(${t.brain_stroke > 0 ? "뇌졸중" : "뇌출혈"})만 ${formatMan(brainAny)}원 보유` : "뇌출혈·뇌졸중 포괄" },
+          { key: "heart_wide", label: "허혈성심장질환 (전체 범위)", current: t.heart_ihd, target: benchmarks.heart_wide, note: heartAny > 0 && t.heart_ihd === 0 ? `현재 협소 범위(급성심근경색)만 ${formatMan(heartAny)}원 보유` : "협심증까지 포함" },
+          { key: "cancer_targeted", label: "표적항암치료", current: t.cancer_targeted, target: benchmarks.cancer_targeted, note: "비급여 고액 항암치료비 보완" },
+          { key: "surgery", label: "수술비 (질병·상해)", current: t.surgery, target: benchmarks.surgery, note: "반복 청구 가능한 기본 방어 담보" },
+          { key: "dementia", label: "치매·간병 보장", current: t.dementia, target: benchmarks.dementia, note: "장기 간병·돌봄 비용 리스크 대비" },
+          { key: "disability", label: "후유장해 (3% 이상)", current: t.disability, target: benchmarks.disability, note: "경증 장해부터 누적 보장 가능" }
+        ];
+
+        const alerts = [];
+        const flags = { gap: false, narrow: false, renewal: false, dup: false };
+        if (t.brain_cvd === 0 && t.brain_hemorrhage > 0 && t.brain_stroke === 0) {
+          alerts.push({ level: "danger", icon: "⚠️", title: "약관 범위 협소: 뇌출혈만 가입됨 (뇌혈관질환 공백)", desc: `뇌출혈 ${formatMan(t.brain_hemorrhage)}원만 있어 발병 비중이 높은 뇌경색 및 기타 뇌혈관질환이 보장되지 않습니다.` });
+          flags.narrow = true;
+        } else if (t.brain_cvd === 0 && t.brain_stroke > 0) {
+          alerts.push({ level: "warn", icon: "⚠️", title: "약관 범위 주의: 뇌졸중까지만 보장", desc: `기타 뇌혈관질환(I67~I69) 공백 보완이 필요합니다.` });
+          flags.narrow = true;
+        }
+        if (t.heart_ihd === 0 && t.heart_ami > 0) {
+          alerts.push({ level: "danger", icon: "⚠️", title: "약관 범위 협소: 급성심근경색만 가입됨", desc: `협심증 등 허혈성심장질환 진단비 사각지대가 큽니다.` });
+          flags.narrow = true;
+        }
+        if (t.cancer_general > 0 && t.cancer_similar < t.cancer_general * 0.2) {
+          alerts.push({ level: "warn", icon: "🔎", title: `유사암/소액암 비율 저조 (일반암 대비 ${Math.round((t.cancer_similar / t.cancer_general) * 100)}%)`, desc: `최소 20% 수준(${formatMan(t.cancer_general * 0.2)}원) 확보가 유리합니다.` });
+          flags.narrow = true;
+        }
+        if (t.silson_gens.length === 0) {
+          alerts.push({ level: "danger", icon: "🏥", title: "실손의료비 미보유 (기초보장 공백)", desc: "실제 병원비를 방어하는 실손의료비가 확인되지 않습니다." });
+          flags.gap = true;
+        } else if (t.silson_gens.includes(1) || t.silson_gens.includes(2)) {
+          alerts.push({ level: "warn", icon: "📈", title: `${t.silson_gens[0]}세대 실손의료비 갱신 인상 주의`, desc: "최근 1~2년 병원 이용액과 갱신보험료를 비교해 유지·전환 실익을 점검하세요." });
+          flags.renewal = true;
+        }
+        if (totalCount > 0 && (renewalRatio >= 45 || keyRenewalCount >= 2)) {
+          alerts.push({ level: "warn", icon: "⏱️", title: `갱신형 특약 집중 주의 (전체 ${renewalRatio}%)`, desc: "은퇴 전후 보험료 인상 리스크 대비 비갱신형 뼈대 재설계를 검토하세요." });
+          flags.renewal = true;
+        }
+        let dupCount = 0;
+        if (t.liability_count >= 2) { dupCount += 1; flags.dup = true; alerts.push({ level: "info", icon: "♻️", title: `일상생활배상책임 ${t.liability_count}건 중복 가능`, desc: "실손 비례보상 특약으로 중복 가입 시 실제 손해액 이상 지급되지 않습니다." }); }
+        if (t.driver_count >= 2) { dupCount += 1; flags.dup = true; alerts.push({ level: "info", icon: "♻️", title: `운전자보험 ${t.driver_count}건 중복 가능`, desc: "형사합의금·벌금 등 비례보상 담보는 최신 한도 1건 통합을 권장합니다." }); }
+        if (t.hospital_daily >= 7 && (t.cancer_general < benchmarks.cancer_general || t.brain_cvd < benchmarks.brain_wide)) {
+          dupCount += 1; flags.dup = true; alerts.push({ level: "info", icon: "⚖️", title: `입원일당 비중 과다 (${t.hospital_daily}만원/일)`, desc: "일당을 줄여 핵심 진단비로 예산을 이동하는 것이 효율적입니다." });
+        }
+        const coreMet = gapItems.filter(i => i.target > 0 && i.current / i.target >= 0.8).length;
+        if (gapItems.filter(i => i.target > 0 && i.current / i.target < 0.5).length >= 2) flags.gap = true;
+        if (alerts.length === 0 && totalCount > 0) alerts.push({ level: "ok", icon: "✅", title: "주요 약관 협소·중복 리스크 없음", desc: "치명적인 범위 협소나 중복 담보가 감지되지 않았습니다." });
+
+        let score = 0;
+        if (totalCount > 0) {
+          const w = { cancer_general: 14, cancer_similar: 8, brain_wide: 12, heart_wide: 11, cancer_targeted: 5, surgery: 5, dementia: 5, disability: 5 };
+          for (const i of gapItems) score += (i.target > 0 ? Math.min(1, i.current / i.target) : 1) * (w[i.key] || 5);
+          if (t.silson_gens.length > 0) score += Math.max(...t.silson_gens) >= 3 ? 15 : 12;
+          score += Math.max(0, 20 - ((renewalRatio / 100) * 14 + Math.min(6, keyRenewalCount * 2)));
+          if (t.brain_cvd === 0 && brainAny > 0) score -= 4;
+          if (t.heart_ihd === 0 && heartAny > 0) score -= 4;
+          score = Math.max(0, Math.min(100, Math.round(score)));
+        }
+        return { totals: t, gapItems, alerts, flags, score, renewalCount, nonRenewalCount, renewalRatio, keyRenewalCount, coreMet, dupCount };
+      }
+
+      function buildStrategyAndScripts(a, alias) {
+        const { totals: t, renewalRatio, keyRenewalCount } = a;
+        const actions = [];
+        if (t.brain_cvd === 0 || t.heart_ihd === 0) {
+          const tgt = [];
+          if (t.brain_cvd === 0) tgt.push(t.brain_hemorrhage > 0 ? "뇌출혈→뇌혈관질환" : (t.brain_stroke > 0 ? "뇌졸중→뇌혈관질환" : "뇌혈관질환 신설"));
+          if (t.heart_ihd === 0) tgt.push(t.heart_ami > 0 ? "급성심근경색→허혈성심장질환" : "허혈성심장질환 신설");
+          actions.push({ priority: "high", badge: "보완 필수", badgeClass: "tag-rose", title: "2대 질환(뇌·심장) 약관 범위 확장", reason: `${tgt.join(", ")} 보완이 가장 시급합니다.`, effect: "기대 효과: 보장 사각지대 축소" });
+        } else if (t.cancer_general < state.benchmarks.cancer_general) {
+          actions.push({ priority: "high", badge: "보완 필수", badgeClass: "tag-rose", title: "일반암·유사암 핵심 진단비 증액", reason: `권장 기준(${formatMan(state.benchmarks.cancer_general)}원) 대비 부족합니다.`, effect: "기대 효과: 휴직·치료비 방어" });
+        }
+        if (renewalRatio >= 45 || keyRenewalCount >= 2) {
+          actions.push({ priority: "mid", badge: "리모델링 검토", badgeClass: "tag-amber", title: "갱신형 핵심특약 → 비갱신형 전환 검토", reason: `전체 특약의 ${renewalRatio}%가 갱신형으로 장기 부담 우려가 있습니다.`, effect: "기대 효과: 은퇴 후 고정비 안정" });
+        } else if (t.liability_count >= 2 || t.driver_count >= 2 || t.hospital_daily >= 7) {
+          actions.push({ priority: "mid", badge: "리모델링 검토", badgeClass: "tag-amber", title: "중복·과다 담보 정리 후 재배치", reason: "비례보상 중복 담보 또는 입원일당을 줄여 진단비로 이동할 수 있습니다.", effect: "기대 효과: 보험료 효율 개선" });
+        }
+        if (t.silson_gens.length > 0) {
+          actions.push({ priority: "keep", badge: "유지 권장", badgeClass: "tag-emerald", title: `${t.silson_gens[0]}세대 실손의료비 신중 유지·비교`, reason: "무조건 해지보다 병원 이용액과 갱신보험료를 비교해 결정하세요.", effect: "기대 효과: 불필요한 승환 방지" });
+        }
+        while (actions.length < 3) {
+          actions.push({ priority: "keep", badge: "유지 권장", badgeClass: "tag-emerald", title: "기존 비갱신 핵심특약 유지", reason: "유리한 조건의 기존 비갱신 특약은 유지하고 부족분만 보완하세요.", effect: "기대 효과: 보험료 총량 최적화" });
+        }
+
+        const topIssue = (t.brain_cvd === 0 || t.heart_ihd === 0) ? "뇌·심장 진단비의 보장 범위" : (renewalRatio >= 45 ? "갱신형 보험료 인상 구조" : "부족한 핵심 진단비 한도");
+        const scripts = [
+          { title: "① 오프닝 화법 (부담 없는 진단 공유)", body: `${alias}님, 기존 증권을 정리해 보니 잘 가입해 두신 보장은 그대로 가져가셔도 됩니다. 다만 '${topIssue}' 부분만 확인하시면 좋을 것 같아 한 장으로 요약해 왔어요. 바꾸시라는 게 아니라 지금 보장이 어디까지 나오는지 정확히 아시는 게 먼저니까 가볍게 같이 보시죠.` },
+          { title: "② 전환 화법 (약관 협소 · 리스크 설명)", body: (t.brain_cvd === 0 || t.heart_ihd === 0) ? `약관 이름을 보면 '${t.brain_cvd === 0 ? "뇌출혈" : "뇌혈관"}'·'${t.heart_ihd === 0 ? "급성심근경색" : "허혈성심장"}'처럼 범위가 좁은 경우가 많습니다. 기존 보험을 깨지 않고도 좁은 부분만 넓혀서 채우는 방법을 비교해 드릴게요.` : `현재 갱신형 비중이 ${renewalRatio}%입니다. 기존 비갱신 보장은 유지하고, 핵심 진단비만 비갱신으로 보완하면 장기적으로 훨씬 안정적입니다.` }
+        ];
+        return { actions: actions.slice(0, 3), scripts };
+      }
+
+      function renderAnalyzerAll() {
+        const tbody = document.getElementById("riderTableBody");
+        const printTbody = document.getElementById("printRiderTableBody");
+        document.getElementById("riderCountBadge").textContent = `${state.riders.length}건`;
+        document.getElementById("riderEmptyState").style.display = state.riders.length === 0 ? "block" : "none";
+
+        const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`).join("");
+        tbody.innerHTML = state.riders.map(r => `
+          <tr>
+            <td style="min-width:155px;"><select class="rider-inline-input" data-id="${escapeHtml(r.id)}" data-field="category">${catOpts.replace(`value="${r.category}"`, `value="${r.category}" selected`)}</select></td>
+            <td style="min-width:105px;"><input type="text" class="rider-inline-input" data-id="${escapeHtml(r.id)}" data-field="policyName" value="${escapeHtml(r.policyName)}" maxlength="40" /></td>
+            <td style="text-align:right; width:90px;"><input type="number" class="rider-inline-input amount-input" min="0" step="1" data-id="${escapeHtml(r.id)}" data-field="amount" value="${escapeHtml(r.amount)}" /></td>
+            <td><select class="rider-inline-input" style="min-width:74px;" data-id="${escapeHtml(r.id)}" data-field="renewal"><option value="비갱신"${r.renewal === "비갱신" ? " selected" : ""}>비갱신</option><option value="갱신형"${r.renewal === "갱신형" ? " selected" : ""}>갱신형</option></select></td>
+            <td style="min-width:120px;"><input type="text" class="rider-inline-input" data-id="${escapeHtml(r.id)}" data-field="note" value="${escapeHtml(r.note)}" maxlength="80" /></td>
+            <td style="text-align:center;"><button type="button" class="btn btn-ghost-danger btn-sm" data-delete-id="${escapeHtml(r.id)}" aria-label="삭제">✕</button></td>
+          </tr>`).join("");
+
+        printTbody.innerHTML = state.riders.map(r => `
+          <tr><td>${escapeHtml(CATEGORIES[r.category]?.label || r.category)}</td><td>${escapeHtml(r.policyName)}</td><td style="text-align:right;">${(Number(r.amount) || 0).toLocaleString("ko-KR")}</td><td>${escapeHtml(r.renewal)}</td><td>${escapeHtml(r.note)}</td></tr>`).join("");
+
+        const a = analyze(state.riders, state.benchmarks);
+        renderAnalyzerDashboard(a);
+        const st = buildStrategyAndScripts(a, state.alias || "고객");
+        document.getElementById("strategyActionsGrid").innerHTML = st.actions.map((x, idx) => `
+          <article class="action-card priority-${x.priority}">
+            <div class="action-rank"><span style="font-size:12px; font-weight:800; color:#475569;">제안 ${idx + 1}</span><span class="tag ${x.badgeClass}">${escapeHtml(x.badge)}</span></div>
+            <h3 class="action-title">${escapeHtml(x.title)}</h3>
+            <p class="action-reason">${escapeHtml(x.reason)}</p>
+            <div class="action-effect">${escapeHtml(x.effect)}</div>
+          </article>`).join("");
+        window.__latestScripts = st.scripts;
+        document.getElementById("scriptsGrid").innerHTML = st.scripts.map((s, idx) => `
+          <div class="script-box">
+            <div class="script-head"><span class="script-title">${escapeHtml(s.title)}</span><button type="button" class="btn btn-sm no-print" data-copy-script="${idx}">복사</button></div>
+            <p class="script-text">${escapeHtml(s.body)}</p>
+          </div>`).join("");
+
+        document.getElementById("printCaseAlias").textContent = state.alias || "샘플 A";
+        const d = new Date();
+        document.getElementById("printDate").textContent = `출력일: ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function renderAnalyzerDashboard(a) {
+        const arc = document.getElementById("scoreRingArc");
+        const circ = 2 * Math.PI * 50;
+        arc.style.strokeDashoffset = (circ * (1 - a.score / 100)).toFixed(2);
+        arc.style.stroke = a.score >= 75 ? "#10b981" : a.score >= 50 ? "#f59e0b" : "#f43f5e";
+        document.getElementById("overallScore").textContent = String(a.score);
+        document.getElementById("scoreGradeLabel").textContent = state.riders.length === 0 ? "분석 대기" : (a.score >= 80 ? "우수한 보장 균형" : a.score >= 60 ? "보완 필요 (중간)" : "보장 공백 위험");
+        document.getElementById("scoreSummaryText").textContent = state.riders.length === 0 ? "가입 특약을 입력하면 자동으로 진단합니다." : "권장 기준 대비 공백, 협소 약관, 갱신 리스크, 중복 여부를 실시간 반영했습니다.";
+        document.getElementById("riskPills").innerHTML = [
+          { t: a.flags.gap ? "공백 경고" : "공백 양호", c: a.flags.gap ? "danger" : "ok" },
+          { t: a.flags.narrow ? "범위 협소 주의" : "범위 적정", c: a.flags.narrow ? "danger" : "ok" },
+          { t: a.flags.renewal ? "갱신형 집중" : "갱신 안정", c: a.flags.renewal ? "warn" : "ok" },
+          { t: a.flags.dup ? "중복 가능" : "중복 없음", c: a.flags.dup ? "warn" : "ok" }
+        ].map(p => `<span class="risk-pill ${p.c}">${p.t}</span>`).join("");
+
+        document.getElementById("kpiRenewalRatio").textContent = `${a.renewalRatio}%`;
+        document.getElementById("kpiRenewalSub").textContent = `비갱신 ${a.nonRenewalCount} / 갱신 ${a.renewalCount}`;
+        document.getElementById("kpiCoveredCount").textContent = `${a.coreMet} / ${a.gapItems.length}`;
+        document.getElementById("kpiAlertCount").textContent = `${a.alerts.filter(x => x.level === "danger" || x.level === "warn").length}건`;
+        document.getElementById("kpiDupCount").textContent = `${a.dupCount}건`;
+
+        document.getElementById("gapHeatmap").innerHTML = a.gapItems.map(item => {
+          const pct = item.target > 0 ? Math.min(100, Math.round((item.current / item.target) * 100)) : 100;
+          const rawPct = item.target > 0 ? Math.round((item.current / item.target) * 100) : 100;
+          const fc = pct >= 80 ? "good" : pct >= 45 ? "mid" : "low";
+          return `<div class="gap-item"><div class="gap-item-top"><div class="gap-name">${escapeHtml(item.label)} <span class="tag ${pct >= 80 ? "tag-emerald" : pct >= 45 ? "tag-amber" : "tag-rose"}">${rawPct}%</span></div><div class="gap-numbers"><strong>${formatMan(item.current)}</strong><span>/ 기준</span><input type="number" class="benchmark-inline" min="0" step="100" data-benchmark="${escapeHtml(item.key)}" value="${escapeHtml(item.target)}" /><span>만</span></div></div><div class="bar-track"><div class="bar-fill ${fc}" style="width:${pct}%"></div></div><div class="gap-note">${escapeHtml(item.note)}</div></div>`;
+        }).join("");
+
+        document.getElementById("alertsList").innerHTML = a.alerts.map(al => `
+          <div class="alert-item ${al.level}"><div aria-hidden="true">${al.icon}</div><div><p class="alert-title">${escapeHtml(al.title)}</p><p class="alert-desc">${escapeHtml(al.desc)}</p></div></div>`).join("");
+      }
+
+      function switchMainView(viewName) {
+        document.querySelectorAll(".main-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+        document.querySelectorAll(".main-view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
+      }
+
+      function refreshSavedCasesDropdown(selectedKey) {
+        const sel = document.getElementById("savedCasesSelect");
+        const map = readSavedCases();
+        const keys = Object.keys(map).sort((a, b) => (map[b].savedAt || 0) - (map[a].savedAt || 0));
+        sel.innerHTML = `<option value="">저장된 케이스 선택 (${keys.length}건)</option>` + keys.map(k => `<option value="${escapeHtml(k)}"${k === selectedKey ? " selected" : ""}>${escapeHtml(k)}</option>`).join("");
+      }
+
+      /* ----------------------------------------------------------------------
+         5. EVENT BINDINGS
+         ---------------------------------------------------------------------- */
+      function initEvents() {
+        document.querySelectorAll(".main-nav-btn").forEach(btn => btn.addEventListener("click", () => switchMainView(btn.dataset.view)));
+
+        // Search & filter
+        ["searchQueryInput", "filterAssociation", "filterCategory", "sortProducts"].forEach(id => {
+          document.getElementById(id).addEventListener("input", renderDisclosureView);
+          document.getElementById(id).addEventListener("change", renderDisclosureView);
+        });
+
+        document.getElementById("productGrid").addEventListener("click", e => {
+          const btn = e.target.closest("[data-sim-id]");
+          if (!btn) return;
+          selectedProductId = btn.dataset.simId;
+          const prod = (disclosureData.products || []).find(p => p.id === selectedProductId);
+          if (prod) {
+            simPremiumMan = Math.max(1, Math.min(30, Number(((prod.basePremium || 50000) / 10000).toFixed(1))));
+          }
+          renderDisclosureView();
+          document.getElementById("kcdSimulatorPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        // Simulator premium slider & direct input
+        const syncPremium = (val) => {
+          const n = Math.max(1, Math.min(30, Number(val) || 1));
+          simPremiumMan = n;
+          renderKcdSimulator();
+        };
+        document.getElementById("simPremiumSlider").addEventListener("input", e => syncPremium(e.target.value));
+        document.getElementById("simPremiumInput").addEventListener("input", e => syncPremium(e.target.value));
+        document.getElementById("btnSendSimToAnalyzer").addEventListener("click", sendSimulatedProductToAnalyzer);
+
+        // Sync bar
+        document.getElementById("btnSyncNow").addEventListener("click", () => syncDisclosures(true));
+        const discInput = document.getElementById("disclosureFileInput");
+        document.getElementById("btnUploadDisclosureTrigger").addEventListener("click", () => discInput.click());
+        discInput.addEventListener("change", e => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const norm = normalizeDisclosurePayload(JSON.parse(String(r.result || "{}")));
+              if (!norm) throw new Error("invalid");
+              disclosureData = norm;
+              disclosureSourceLabel = `파일 업로드 (${f.name})`;
+              safeSetLS(DISCLOSURE_CACHE_KEY, JSON.stringify(norm));
+              ensureSelectedProduct();
+              renderDisclosureView();
+              showToast(`disclosures.json 반영 완료 (${norm.products.length}건)`);
+            } catch (err) {
+              showToast("유효한 disclosures.json 형식이 아닙니다.");
+            }
+          };
+          r.readAsText(f, "utf-8");
+          discInput.value = "";
+        });
+
+        // Sync Settings Modal
+        const modal = document.getElementById("syncModal");
+        document.getElementById("btnOpenSyncSettings").addEventListener("click", () => {
+          let s = {}; try { s = JSON.parse(safeGetLS(SYNC_SETTINGS_KEY) || "{}"); } catch (e) {}
+          document.getElementById("webhookUrlInput").value = s.webhookUrl || "";
+          document.getElementById("githubRepoInput").value = s.githubRepo || "";
+          modal.classList.add("open");
+        });
+        document.getElementById("btnCloseSyncModal").addEventListener("click", () => modal.classList.remove("open"));
+        modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+        document.getElementById("btnSaveSyncSettings").addEventListener("click", () => {
+          safeSetLS(SYNC_SETTINGS_KEY, JSON.stringify({
+            webhookUrl: document.getElementById("webhookUrlInput").value.trim(),
+            githubRepo: document.getElementById("githubRepoInput").value.trim()
+          }));
+          modal.classList.remove("open");
+          showToast("원격 동기화 설정이 저장되었습니다.");
+        });
+        document.getElementById("btnClearSyncSettings").addEventListener("click", () => {
+          safeRemoveLS(SYNC_SETTINGS_KEY);
+          document.getElementById("webhookUrlInput").value = "";
+          document.getElementById("githubRepoInput").value = "";
+          showToast("설정을 초기화했습니다.");
+        });
+
+        // Tab 2 events
+        document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach(b => { b.classList.toggle("active", b.dataset.tab === target); b.setAttribute("aria-selected", String(b.dataset.tab === target)); });
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${target}`));
+        }));
+
+        document.querySelectorAll(".preset-btn").forEach(btn => btn.addEventListener("click", () => {
+          const p = PRESETS[btn.dataset.preset]; if (!p) return;
+          state.activePreset = btn.dataset.preset; state.alias = p.alias; state.riders = p.riders.map(r => ({ ...r }));
+          document.getElementById("caseAliasInput").value = state.alias;
+          document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === btn.dataset.preset));
+          renderAnalyzerAll(); showToast(`'${p.alias}' 프리셋 로드`);
+        }));
+
+        document.getElementById("btnFillSampleText").addEventListener("click", () => {
+          document.getElementById("rawPolicyText").value = "암진단비 2000만원 갱신형, 실손 2세대, 유사암 400만원 갱신형, 뇌출혈 2000만원, 급성심근경색 1000만원 갱신형, 일상생활배상책임 1억원, 입원일당 5만원";
+        });
+        document.getElementById("btnParseText").addEventListener("click", () => {
+          const items = parseTermsText(document.getElementById("rawPolicyText").value);
+          if (!items.length) return showToast("인식된 특약 키워드가 없습니다.");
+          state.riders = document.getElementById("parserReplaceToggle").checked ? items : state.riders.concat(items);
+          renderAnalyzerAll(); showToast(`${items.length}개 특약을 반영했습니다.`);
+        });
+
+        document.getElementById("addRiderForm").addEventListener("submit", e => {
+          e.preventDefault();
+          state.riders.push({
+            id: nextId(),
+            category: document.getElementById("newCategory").value,
+            policyName: document.getElementById("newPolicyName").value.trim() || "신규 입력",
+            amount: Math.max(0, Number(document.getElementById("newAmount").value) || 0),
+            renewal: document.getElementById("newRenewal").value,
+            note: document.getElementById("newNote").value.trim()
+          });
+          document.getElementById("newPolicyName").value = ""; document.getElementById("newNote").value = "";
+          renderAnalyzerAll(); showToast("특약이 추가되었습니다.");
+        });
+
+        const tbody = document.getElementById("riderTableBody");
+        tbody.addEventListener("input", e => {
+          const { id, field } = e.target.dataset; if (!id || !field) return;
+          const r = state.riders.find(x => x.id === id); if (!r) return;
+          r[field] = field === "amount" ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+          renderAnalyzerDashboard(analyze(state.riders, state.benchmarks));
+        });
+        tbody.addEventListener("change", e => {
+          if (e.target.tagName === "SELECT" && e.target.dataset.id) {
+            const r = state.riders.find(x => x.id === e.target.dataset.id);
+            if (r) { r[e.target.dataset.field] = e.target.value; renderAnalyzerAll(); }
+          }
+        });
+        tbody.addEventListener("click", e => {
+          const b = e.target.closest("[data-delete-id]"); if (!b) return;
+          state.riders = state.riders.filter(x => x.id !== b.dataset.deleteId); renderAnalyzerAll();
+        });
+
+        document.getElementById("gapHeatmap").addEventListener("change", e => {
+          const k = e.target.dataset.benchmark; if (!k) return;
+          state.benchmarks[k] = Math.max(0, Number(e.target.value) || 0);
+          renderAnalyzerAll();
+        });
+        document.getElementById("btnResetBenchmarks").addEventListener("click", () => { state.benchmarks = { ...DEFAULT_BENCHMARKS }; renderAnalyzerAll(); });
+        document.getElementById("btnClearRiders").addEventListener("click", () => { state.riders = []; renderAnalyzerAll(); });
+        document.getElementById("caseAliasInput").addEventListener("input", e => { state.alias = e.target.value.trim() || "샘플 A"; renderAnalyzerAll(); });
+
+        document.getElementById("scriptsGrid").addEventListener("click", e => {
+          const b = e.target.closest("[data-copy-script]"); if (!b) return;
+          const s = (window.__latestScripts || [])[Number(b.dataset.copyScript)];
+          if (s) copyText(s.body, "상담 화법 복사 완료");
+        });
+        document.getElementById("btnCopyAllScripts").addEventListener("click", () => {
+          const list = window.__latestScripts || [];
+          if (list.length) copyText(list.map(s => `[${s.title}]\n${s.body}`).join("\n\n"), "전체 화법 복사 완료");
+        });
+
+        document.getElementById("btnSaveCase").addEventListener("click", () => {
+          const alias = document.getElementById("caseAliasInput").value.trim() || "샘플 A";
+          const map = readSavedCases();
+          map[alias] = { alias, riders: state.riders.map(r => ({ ...r })), benchmarks: { ...state.benchmarks }, savedAt: Date.now() };
+          writeSavedCases(map); refreshSavedCasesDropdown(alias); showToast(`'${alias}' 저장 완료`);
+        });
+        document.getElementById("btnLoadCase").addEventListener("click", () => {
+          const k = document.getElementById("savedCasesSelect").value; if (!k) return;
+          const item = readSavedCases()[k]; if (!item) return;
+          state.alias = item.alias || k; state.riders = (item.riders || []).map(r => ({ ...r }));
+          state.benchmarks = { ...DEFAULT_BENCHMARKS, ...(item.benchmarks || {}) };
+          document.getElementById("caseAliasInput").value = state.alias;
+          renderAnalyzerAll(); showToast(`'${state.alias}' 불러오기 완료`);
+        });
+        document.getElementById("btnDeleteCase").addEventListener("click", () => {
+          const k = document.getElementById("savedCasesSelect").value; if (!k) return;
+          const map = readSavedCases(); delete map[k]; writeSavedCases(map); refreshSavedCasesDropdown(""); showToast(`'${k}' 삭제 완료`);
+        });
+
+        document.getElementById("btnExportJson").addEventListener("click", () => {
+          const payload = { app: "kr-insurance-analyzer-hub", version: 2, exportedAt: new Date().toISOString(), alias: state.alias, benchmarks: state.benchmarks, riders: state.riders };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob); const a = document.createElement("a");
+          a.href = url; a.download = `insurance_analysis_${(state.alias || "case").replace(/[^a-zA-Z0-9가-힣_-]/g, "_")}.json`;
+          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        });
+
+        const fi = document.getElementById("jsonFileInput");
+        document.getElementById("btnImportJsonTrigger").addEventListener("click", () => fi.click());
+        fi.addEventListener("change", e => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const d = JSON.parse(String(r.result || "{}"));
+              if (!Array.isArray(d.riders)) throw new Error("invalid");
+              state.alias = d.alias || "가져온 케이스";
+              state.riders = d.riders.map(x => ({ id: x.id || nextId(), category: CATEGORIES[x.category] ? x.category : "cancer_general", policyName: String(x.policyName || ""), amount: Math.max(0, Number(x.amount) || 0), renewal: x.renewal === "갱신형" ? "갱신형" : "비갱신", note: String(x.note || "") }));
+              if (d.benchmarks) state.benchmarks = { ...DEFAULT_BENCHMARKS, ...d.benchmarks };
+              document.getElementById("caseAliasInput").value = state.alias;
+              switchMainView("analyzer"); renderAnalyzerAll(); showToast(`JSON 분석 데이터 ${state.riders.length}건 반영`);
+            } catch (err) { showToast("유효하지 않은 JSON 파일입니다."); }
+          };
+          r.readAsText(f, "utf-8"); fi.value = "";
+        });
+
+        document.getElementById("btnPrintReport").addEventListener("click", () => {
+          switchMainView("analyzer"); renderAnalyzerAll(); window.print();
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         6. SAFE RUNTIME HELPERS & BOOT (zero async fetch on first paint)
+         ---------------------------------------------------------------------- */
+      function getSafeProtocol() {
+        try { return (window.location && window.location.protocol) ? String(window.location.protocol) : ""; }
+        catch (e) { return ""; }
+      }
+
+      function showRuntimeErrorBanner(err) {
+        try {
+          var box = document.getElementById("runtimeErrorBanner");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "runtimeErrorBanner";
+            box.style.cssText = "margin:12px 16px;padding:12px 16px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:10px;font-size:13px;line-height:1.5;";
+            if (document.body && document.body.firstChild) {
+              document.body.insertBefore(box, document.body.firstChild);
+            } else if (document.body) {
+              document.body.appendChild(box);
+            }
+          }
+          box.textContent = "초기화 중 오류가 발생했습니다: " + (err && err.message ? err.message : String(err));
+        } catch (e) {}
+      }
+
+      function bootApp() {
+        try {
+          detectStorage();
+          loadCachedDisclosures();
+          refreshSavedCasesDropdown("");
+          initEvents();
+          renderDisclosureView();
+          renderAnalyzerAll();
+        } catch (err) {
+          showRuntimeErrorBanner(err);
+        }
+      }
+
+      try {
+        window.addEventListener("error", function (ev) {
+          if (ev && ev.message) showRuntimeErrorBanner(ev.message);
+        });
+      } catch (e) {}
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootApp);
+      } else {
+        bootApp();
+      }
+    })();
+  </script>
+</body>
+</html>
